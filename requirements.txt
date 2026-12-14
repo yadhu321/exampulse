@@ -1,0 +1,5 @@
+feedparser
+requests
+supabase
+groq
+python-dotenv
