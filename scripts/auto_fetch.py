@@ -34,6 +34,38 @@ def get_active_groq_model():
 ACTIVE_MODEL = get_active_groq_model()
 print(f"Using Groq Model: {ACTIVE_MODEL}")
 
+import requests
+
+TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+
+def send_telegram_alert(exam_data):
+    if not TELEGRAM_BOT_TOKEN or not TELEGRAM_CHAT_ID:
+        return
+    title_ml = exam_data.get("title_ml") or exam_data.get("title", "New Exam Notification")
+    category = exam_data.get("category", "Govt Exam")
+    last_date = exam_data.get("last_date", "Check Website")
+    qual = exam_data.get("qualification", "See Details")
+
+    message = (
+        f"📢 <b>{title_ml}</b>\n\n"
+        f"🏛 <b>Category:</b> {category}\n"
+        f"🎓 <b>Qualification:</b> {qual}\n"
+        f"⏳ <b>Last Date:</b> {last_date}\n\n"
+        f"👉 <b>Full Details & Apply Link:</b>\n"
+        f"https://exampulse.vercel.app"
+    )
+    url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
+    try:
+        requests.post(url, json={
+            "chat_id": TELEGRAM_CHAT_ID,
+            "text": message,
+            "parse_mode": "HTML",
+            "disable_web_page_preview": False
+        }, timeout=10)
+    except Exception as e:
+        print(f"Telegram post failed: {e}")
+
 # Reliable public job/exam RSS feeds
 
 RSS_FEEDS = [
@@ -151,6 +183,7 @@ def sync_exams():
 
             try:
                 supabase.table("exams").insert(record).execute()
+                send_telegram_alert(record)
                 inserted_count += 1
                 print(f"✅ Published: {record['title_en']}")
             except Exception as db_err:
