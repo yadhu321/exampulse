@@ -53,7 +53,7 @@ def send_telegram_alert(exam_data):
         f"🎓 <b>Qualification:</b> {qual}\n"
         f"⏳ <b>Last Date:</b> {last_date}\n\n"
         f"👉 <b>Full Details & Apply Link:</b>\n"
-        f"https://exampulse.vercel.app"
+        f"https://exampulse-five.vercel.app"
     )
     url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
     try:
