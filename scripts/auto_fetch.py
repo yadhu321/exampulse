@@ -31,9 +31,21 @@ ACTIVE_MODEL = get_active_groq_model()
 print(f"Using Groq Model: {ACTIVE_MODEL}")
 
 # Reliable public job/exam RSS feeds
+
 RSS_FEEDS = [
+    # All-India General Feeds
     {"url": "https://www.freejobalert.com/feed/", "default_region": "All India"},
     {"url": "https://www.indgovtjobs.in/feeds/posts/default?alt=rss", "default_region": "All India"},
+
+    # Kerala PSC & Kerala Govt Specific
+    {"url": "https://www.freejobalert.com/kerala-government-jobs/feed/", "default_region": "Kerala"},
+    {"url": "https://www.keralapsc.gov.in/rss.xml", "default_region": "Kerala"},
+
+    # SSC, Bank (IBPS/SBI/RBI), Railway (RRB), UPSC Dedicated Feeds
+    {"url": "https://www.freejobalert.com/ssc-jobs/feed/", "default_region": "All India"},
+    {"url": "https://www.freejobalert.com/bank-jobs/feed/", "default_region": "All India"},
+    {"url": "https://www.freejobalert.com/railway-jobs/feed/", "default_region": "All India"},
+    {"url": "https://www.freejobalert.com/upsc-jobs/feed/", "default_region": "All India"},
 ]
 
 SYSTEM_PROMPT = """
