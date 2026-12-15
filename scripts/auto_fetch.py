@@ -17,15 +17,19 @@ if not all([SUPABASE_URL, SUPABASE_SERVICE_KEY, GROQ_API_KEY]):
     raise ValueError("Missing SUPABASE_URL, SUPABASE_SERVICE_KEY, or GROQ_API_KEY in .env.local")
 
 supabase: Client = create_client(SUPABASE_URL, SUPABASE_SERVICE_KEY)
-groq_client = Groq(api_key=GROQ_API_KEY)
+groq_api_key = os.environ.get("GROQ_API_KEY", "").strip()
+groq_client = Groq(api_key=groq_api_key)
 
-def get_active_groq_model() -> str:
-    models = groq_client.models.list().data
-    valid = [
-        m.id for m in models
-        if "whisper" not in m.id and "guard" not in m.id and "tts" not in m.id and "embed" not in m.id
-    ]
-    return valid[0] if valid else "openai/gpt-oss-120b"
+def get_active_groq_model():
+    try:
+        models = groq_client.models.list().data
+        available = [m.id for m in models]
+        for preferred in ["llama-3.3-70b-versatile", "openai/gpt-oss-20b", "llama-3.1-8b-instant"]:
+            if preferred in available:
+                return preferred
+    except Exception as e:
+        print(f"Model list check skipped ({e}), using fallback model.")
+    return "llama-3.3-70b-versatile"
 
 ACTIVE_MODEL = get_active_groq_model()
 print(f"Using Groq Model: {ACTIVE_MODEL}")
