@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
+import Link from "next/link";
 import {
   Globe,
   Sparkles,
@@ -889,6 +890,12 @@ export default function Home() {
                 {lang === "ml" ? "ഒഫീഷ്യൽ സൈറ്റിൽ അപേക്ഷിക്കാം" : "Apply on Official Portal"}
                 <ExternalLink className="w-4 h-4" />
               </a>
+              <Link
+                 href={`/exam/${selectedExam.id}`}
+                 className="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-400 text-sm font-medium transition"
+              >
+                 {lang === "ml" ? "പൂർണ്ണ വിവരങ്ങൾ" : "Full Page"} →
+                </Link>
             </div>
           </div>
         </div>
