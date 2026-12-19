@@ -17,22 +17,22 @@ export async function generateMetadata({
   const { id } = await params;
   const { data: exam } = await supabase
     .from('exams')
-    .select('title, organization, summary_en, last_date')
-    .eq('id', id)
-    .single();
+   .select('title_en, title_ml, board, stage_note_en, last_date')
+   .eq('id', id)
+   .single();
 
-  if (!exam) return { title: 'Exam Not Found | ExamPulse' };
+if (!exam) return { title: 'Exam Not Found | ExamPulse' };
 
-  return {
-    title: `${exam.title} | ExamPulse`,
-    description: exam.summary_en || `Last Date: ${exam.last_date || 'Check details'} - ${exam.organization}`,
-    openGraph: {
-      title: exam.title,
-      description: `Apply before ${exam.last_date || 'closing soon'}. Verified update on ExamPulse.`,
-      url: `https://exampulse-five.vercel.app/exam/${id}`,
-      type: 'article',
-    },
-  };
+return {
+  title: `${exam.title_en} | ExamPulse`,
+  description: exam.stage_note_en || `Last Date: ${exam.last_date || 'Check details'} - ${exam.board}`,
+  openGraph: {
+    title: exam.title_en,
+    description: `Apply before ${exam.last_date || 'closing soon'}. Verified update on ExamPulse.`,
+    url: `https://exampulse-five.vercel.app/exam/${id}`,
+    type: 'article',
+  },
+};
 }
 
 export default async function ExamDetailPage({
@@ -53,11 +53,11 @@ export default async function ExamDetailPage({
   }
 
   const pageUrl = `https://exampulse-five.vercel.app/exam/${exam.id}`;
-  const shareText = encodeURIComponent(
-    `📢 *${exam.title}*\n` +
-      (exam.last_date ? `🗓 Last Date: ${exam.last_date}\n` : '') +
-      `\nFull details & apply link:\n${pageUrl}`
-  );
+ const shareText = encodeURIComponent(
+  `📢 *${exam.title_en}*\n` +
+  (exam.last_date ? `📅 Last Date: ${exam.last_date}\n` : '') +
+  `\nFull details & apply link:\n${pageUrl}`
+);
 
   return (
     <main className="min-h-screen bg-slate-950 text-slate-100 p-6 md:p-10">
