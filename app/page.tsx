@@ -216,7 +216,7 @@ function getDaysRemaining(dateString: string) {
 
 export default function Home() {
   const [mounted, setMounted] = useState(false);
-  const [lang, setLang] = useState<"en" | "ml">("ml");
+  const [lang, setLang] = useState<"en" | "ml">("en");
   const [activeTab, setActiveTab] = useState<"exams" | "photo" | "age">("exams");
 
   const [examsList, setExamsList] = useState<ExamItem[]>(FALLBACK_EXAMS);
