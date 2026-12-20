@@ -40,7 +40,7 @@ def generate_questions(existing_questions):
     )
 
     payload = {
-       "model": "llama-3.1-8b-instant",
+        "model": "openai/gpt-oss-120b",
         "messages": [{"role": "user", "content": prompt}],
         "response_format": {"type": "json_object"},
         "temperature": 0.8
