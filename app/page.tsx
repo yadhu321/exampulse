@@ -371,6 +371,7 @@ export default function Home() {
 
           <div className="flex items-center gap-2">
   <a
+  
     href="https://t.me/exampulse26"
     target="_blank"
     rel="noopener noreferrer"
@@ -385,6 +386,13 @@ export default function Home() {
     </svg>
     <span>{lang === "ml" ? "ടെലിഗ്രാം" : "Telegram"}</span>
   </a>
+
+  <Link
+  href="/quiz"
+  className="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-amber-500/15 text-amber-400 hover:bg-amber-500/25 text-xs font-semibold transition"
+>
+  {"\u{1F3AF}"} Daily Quiz
+</Link>
 
   <button
     onClick={() => setLang(lang === "ml" ? "en" : "ml")}
