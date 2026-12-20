@@ -40,13 +40,17 @@ def generate_questions(existing_questions):
     )
 
     payload = {
-        "model": "llama-3.3-70b-versatile",
+       "model": "llama-3.1-8b-instant",
         "messages": [{"role": "user", "content": prompt}],
         "response_format": {"type": "json_object"},
         "temperature": 0.8
     }
+
     res = requests.post(url, headers=headers, json=payload, timeout=30)
+    if not res.ok:
+       print("Groq Error:", res.text)
     res.raise_for_status()
+
     content = res.json()["choices"][0]["message"]["content"]
     return json.loads(content)["questions"]
 
