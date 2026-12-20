@@ -53,12 +53,11 @@ export default async function ExamDetailPage({
   }
 
   const pageUrl = `https://exampulse-five.vercel.app/exam/${exam.id}`;
- const shareText = encodeURIComponent(
-  `📢 *${exam.title_en}*\n` +
-  (exam.last_date ? `📅 Last Date: ${exam.last_date}\n` : '') +
+  const shareText = encodeURIComponent(
+  `\u{1F4E2} *${exam.title_en}*\n` +
+  (exam.last_date ? `\u{1F4C5} Last Date: ${exam.last_date}\n` : '') +
   `\nFull details & apply link:\n${pageUrl}`
 );
-
   return (
     <main className="min-h-screen bg-slate-950 text-slate-100 p-6 md:p-10">
       <div className="max-w-3xl mx-auto">
