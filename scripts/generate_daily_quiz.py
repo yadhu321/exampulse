@@ -4,7 +4,7 @@ from datetime import date
 import requests
 
 GROQ_API_KEY = os.environ["GROQ_API_KEY"]
-SUPABASE_URL = os.environ["NEXT_PUBLIC_SUPABASE_URL"]
+SUPABASE_URL = os.environ["SUPABASE_URL"]
 SUPABASE_KEY = os.environ["SUPABASE_SERVICE_KEY"]
 
 def get_recent_questions(limit=150):
