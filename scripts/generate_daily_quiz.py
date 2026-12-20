@@ -5,7 +5,7 @@ import requests
 
 GROQ_API_KEY = os.environ["GROQ_API_KEY"]
 SUPABASE_URL = os.environ["NEXT_PUBLIC_SUPABASE_URL"]
-SUPABASE_KEY = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
+SUPABASE_KEY = os.environ["SUPABASE_SERVICE_KEY"]
 
 def get_recent_questions(limit=150):
     url = f"{SUPABASE_URL}/rest/v1/daily_quiz?select=question&order=quiz_date.desc&limit={limit}"
