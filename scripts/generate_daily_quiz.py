@@ -1,5 +1,6 @@
 import os
 import json
+import random
 from datetime import date
 import requests
 
@@ -60,6 +61,12 @@ def insert_to_supabase(questions, existing_questions):
 
     rows = []
     for q in questions:
+        options = q["options"]
+        correct_answer = options[q["correct_index"]]
+        random.shuffle(options)
+        q["options"] = options
+        q["correct_index"] = options.index(correct_answer)
+
         text = q["question"].strip()
         if text.lower() in existing_lower:
             print(f"Skipping duplicate: {text}")
