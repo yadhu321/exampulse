@@ -30,8 +30,18 @@ Return ONLY a valid JSON array of 5 objects with this exact structure:
 Do not include markdown formatting or extra text outside the JSON array.
 """
 
+# Auto-pick the first available chat model from your Groq account
+available_models = [m.id for m in groq_client.models.list().data]
+print("Available Groq models:", available_models)
+
+model_id = next(
+    (m for m in available_models if "llama" in m.lower() or "mixtral" in m.lower() or "gemma" in m.lower() or "qwen" in m.lower()),
+    available_models[0],
+)
+print("Using model:", model_id)
+
 response = groq_client.chat.completions.create(
-    model="llama-3.1-8b-instant",  # Or copy the exact model name from your quiz script
+    model=model_id,
     messages=[{"role": "user", "content": prompt}],
     temperature=0.4,
 )
