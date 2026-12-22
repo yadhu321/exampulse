@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
+import SidebarDrawer from "@/components/sidebarDrawer";
 import Link from "next/link";
 import {
   Globe,
@@ -353,6 +354,7 @@ export default function Home() {
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
         <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
+            <SidebarDrawer lang={lang} setLang={setLang} />
             <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-extrabold text-lg shadow-sm">
               {SITE_CONFIG.nameEn.slice(0, 2).toUpperCase()}
             </div>
