@@ -77,14 +77,16 @@ const PRESETS: Record<
 export default function PhotoResizer({ lang }: PhotoResizerProps) {
   const [preset, setPreset] = useState<PresetType>("psc-photo");
   const [imageSrc, setImageSrc] = useState<string | null>(null);
-  const [candidateName, setCandidateName] = useState<string>("");
-  const [photoDate, setPhotoDate] = useState<string>(() => {
-    const today = new Date();
-    const dd = String(today.getDate()).padStart(2, "0");
-    const mm = String(today.getMonth() + 1).padStart(2, "0");
-    const yyyy = today.getFullYear();
-    return `${dd}-${mm}-${yyyy}`;
-  });
+ const [candidateName, setCandidateName] = useState<string>("");
+const [photoDate, setPhotoDate] = useState<string>("");
+
+useEffect(() => {
+  const today = new Date();
+  const dd = String(today.getDate()).padStart(2, "0");
+  const mm = String(today.getMonth() + 1).padStart(2, "0");
+  const yyyy = today.getFullYear();
+  setPhotoDate(`${dd}-${mm}-${yyyy}`); // നിങ്ങളുടെ പഴയ return ഫോർമാറ്റ് എന്തായിരുന്നോ അത് തന്നെ കൊടുക്കുക
+}, []);
   const [includeTextBar, setIncludeTextBar] = useState<boolean>(true);
   const [outputDataUrl, setOutputDataUrl] = useState<string | null>(null);
   const [outputSizeKb, setOutputSizeKb] = useState<number>(0);
