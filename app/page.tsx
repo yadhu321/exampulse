@@ -394,6 +394,13 @@ export default function Home() {
   {"\u{1F3AF}"} Daily Quiz
 </Link>
 
+<Link
+  href="/mock"
+  className="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-blue-500/15 text-blue-400 hover:bg-blue-500/25 text-sm font-medium transition"
+>
+  📝 {lang === "ml" ? "മോക്ക് ടെസ്റ്റ്" : "Mini Mocks"}
+</Link>
+
   <button
     onClick={() => setLang(lang === "ml" ? "en" : "ml")}
     className="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs sm:text-sm font-semibold transition"
