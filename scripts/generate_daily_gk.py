@@ -31,7 +31,7 @@ Do not include markdown formatting or extra text outside the JSON array.
 """
 
 response = groq_client.chat.completions.create(
-    model="llama-3.3-70b-versatile",
+    model="llama-3.1-8b-instant",  # Or copy the exact model name from your quiz script
     messages=[{"role": "user", "content": prompt}],
     temperature=0.4,
 )
