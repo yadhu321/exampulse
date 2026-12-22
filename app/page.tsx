@@ -4,7 +4,6 @@ import React, { useState, useEffect, useMemo } from "react";
 import SidebarDrawer from "@/components/sidebarDrawer";
 import Link from "next/link";
 import {
-  Globe,
   Sparkles,
   CheckCircle2,
   UserCheck,
@@ -23,14 +22,10 @@ import {
   Users,
   FileText,
   Check,
-  Image as ImageIcon,
-  Calculator,
   BellRing,
 } from "lucide-react";
 import { SITE_CONFIG } from "../config/site";
 import { supabase } from "../lib/supabase";
-import PhotoResizer from "../components/PhotoResizer";
-import AgeCalculator from "../components/AgeCalculator";
 
 const EXAM_STAGES = [
   { id: 1, en: "Notification", ml: "വിജ്ഞാപനം" },
@@ -218,8 +213,6 @@ function getDaysRemaining(dateString: string) {
 export default function Home() {
   const [mounted, setMounted] = useState(false);
   const [lang, setLang] = useState<"en" | "ml">("en");
-  const [activeTab, setActiveTab] = useState<"exams" | "photo" | "age">("exams");
-
   const [examsList, setExamsList] = useState<ExamItem[]>(FALLBACK_EXAMS);
 
   const [dob, setDob] = useState<string>("");
@@ -370,441 +363,349 @@ export default function Home() {
               </p>
             </div>
           </div>
-
-          <div className="flex items-center gap-2">
-  <a
-  
-    href="https://t.me/exampulse26"
-    target="_blank"
-    rel="noopener noreferrer"
-    className="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#229ED9] hover:bg-[#1b86b9] text-white text-xs sm:text-sm font-semibold shadow-sm transition"
-  >
-    <svg
-      className="w-4 h-4 fill-current shrink-0"
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-    >
-      <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z" />
-    </svg>
-    <span>{lang === "ml" ? "ടെലിഗ്രാം" : "Telegram"}</span>
-  </a>
-
-  <Link
-  href="/quiz"
-  className="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-amber-500/15 text-amber-400 hover:bg-amber-500/25 text-xs font-semibold transition"
->
-  {"\u{1F3AF}"} Daily Quiz
-</Link>
-
-<Link
-  href="/mock"
-  className="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-blue-500/15 text-blue-400 hover:bg-blue-500/25 text-sm font-medium transition"
->
-  📝 {lang === "ml" ? "മോക്ക് ടെസ്റ്റ്" : "Mini Mocks"}
-</Link>
-
-  <button
-    onClick={() => setLang(lang === "ml" ? "en" : "ml")}
-    className="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs sm:text-sm font-semibold transition"
-  >
-    <Globe className="w-4 h-4" />
-    {lang === "ml" ? "English" : "മലയാളം"}
-  </button>
-</div>
-        </div>
-
-        <div className="bg-slate-100/80 border-t border-slate-200/70 overflow-x-auto">
-          <div className="max-w-5xl mx-auto px-4 flex gap-2 py-2 whitespace-nowrap">
-            <button
-              onClick={() => setActiveTab("exams")}
-              className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer ${
-                activeTab === "exams"
-                  ? "bg-indigo-600 text-white shadow-sm"
-                  : "bg-white text-slate-600 hover:text-indigo-600 border border-slate-200"
-              }`}
-            >
-              <Briefcase className="w-4 h-4" />
-              {lang === "ml" ? "പരീക്ഷകളും യോഗ്യതയും" : "Exams & Eligibility"}
-            </button>
-
-            <button
-              onClick={() => setActiveTab("photo")}
-              className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer ${
-                activeTab === "photo"
-                  ? "bg-indigo-600 text-white shadow-sm"
-                  : "bg-white text-slate-600 hover:text-indigo-600 border border-slate-200"
-              }`}
-            >
-              <ImageIcon className="w-4 h-4" />
-              {lang === "ml" ? "PSC ഫോട്ടോ & ഒപ്പ് മേക്കർ" : "Photo & Sign Maker"}
-              <span className="ml-1 px-1.5 py-0.5 text-[10px] rounded bg-amber-400 text-slate-900 font-black">
-                FREE
-              </span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab("age")}
-              className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer ${
-                activeTab === "age"
-                  ? "bg-indigo-600 text-white shadow-sm"
-                  : "bg-white text-slate-600 hover:text-indigo-600 border border-slate-200"
-              }`}
-            >
-              <Calculator className="w-4 h-4" />
-              {lang === "ml" ? "ഏജ് കാൽക്കുലേറ്റർ" : "Age Calculator"}
-            </button>
-          </div>
         </div>
       </header>
 
-      {activeTab === "photo" ? (
-        <PhotoResizer lang={lang} />
-      ) : activeTab === "age" ? (
-        <AgeCalculator lang={lang} />
-      ) : (
-        <>
-          {confirmationExams.length > 0 && (
-            <div className="bg-amber-50 border-b border-amber-200 px-4 py-2.5">
-              <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-xs sm:text-sm text-amber-900">
-                  <span className="inline-flex items-center gap-1 bg-amber-500 text-white text-[11px] font-black px-2 py-0.5 rounded-md animate-pulse">
-                    <BellRing className="w-3 h-3" />
-                    {lang === "ml" ? "കൺഫർമേഷൻ അലർട്ട്" : "CONFIRMATION OPEN"}
-                  </span>
-                  <span className="font-bold">
-                    {lang === "ml"
-                      ? `${confirmationExams[0].titleMl} (${confirmationExams[0].categoryNo}) — അവസാന തീയതി: ${confirmationExams[0].lastDate}`
-                      : `${confirmationExams[0].titleEn} (${confirmationExams[0].categoryNo}) — Submit before ${confirmationExams[0].lastDate}`}
-                  </span>
-                </div>
-                <button
-                  onClick={() => setSelectedExam(confirmationExams[0])}
-                  className="text-xs font-extrabold text-amber-800 underline hover:text-amber-950 cursor-pointer"
-                >
-                  {lang === "ml" ? "വിശദാംശങ്ങൾ കാണുക →" : "View Details →"}
-                </button>
-              </div>
+      {confirmationExams.length > 0 && (
+        <div className="bg-amber-50 border-b border-amber-200 px-4 py-2.5">
+          <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs sm:text-sm text-amber-900">
+              <span className="inline-flex items-center gap-1 bg-amber-500 text-white text-[11px] font-black px-2 py-0.5 rounded-md animate-pulse">
+                <BellRing className="w-3 h-3" />
+                {lang === "ml" ? "കൺഫർമേഷൻ അലർട്ട്" : "CONFIRMATION OPEN"}
+              </span>
+              <span className="font-bold">
+                {lang === "ml"
+                  ? `${confirmationExams[0].titleMl} (${confirmationExams[0].categoryNo}) — അവസാന തീയതി: ${confirmationExams[0].lastDate}`
+                  : `${confirmationExams[0].titleEn} (${confirmationExams[0].categoryNo}) — Submit before ${confirmationExams[0].lastDate}`}
+              </span>
             </div>
-          )}
+            <button
+              onClick={() => setSelectedExam(confirmationExams[0])}
+              className="text-xs font-extrabold text-amber-800 underline hover:text-amber-950 cursor-pointer"
+            >
+              {lang === "ml" ? "വിശദാംശങ്ങൾ കാണുക →" : "View Details →"}
+            </button>
+          </div>
+        </div>
+      )}
 
-          <section className="bg-gradient-to-b from-indigo-900 via-indigo-800 to-slate-900 text-white pt-8 pb-12 px-4">
-            <div className="max-w-5xl mx-auto">
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                <span className="inline-flex items-center gap-1.5 bg-white/10 px-3 py-1 rounded-full text-xs font-medium text-amber-300">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  {lang === "ml"
-                    ? "ലോഗിൻ ചെയ്യാതെ തന്നെ നിങ്ങളുടെ യോഗ്യത പരിശോധിക്കാം"
-                    : "No Login Needed • Auto-Saves on Your Device"}
-                </span>
+      <section className="bg-gradient-to-b from-indigo-900 via-indigo-800 to-slate-900 text-white pt-8 pb-12 px-4">
+        <div className="max-w-5xl mx-auto">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <span className="inline-flex items-center gap-1.5 bg-white/10 px-3 py-1 rounded-full text-xs font-medium text-amber-300">
+              <Sparkles className="w-3.5 h-3.5" />
+              {lang === "ml"
+                ? "ലോഗിൻ ചെയ്യാതെ തന്നെ നിങ്ങളുടെ യോഗ്യത പരിശോധിക്കാം"
+                : "No Login Needed • Auto-Saves on Your Device"}
+            </span>
 
-                {mounted && isSaved && (
-                  <span className="inline-flex items-center gap-1 text-xs text-emerald-300 font-medium">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    {lang === "ml" ? "വിവരങ്ങൾ സേവ് ചെയ്തിട്ടുണ്ട്" : "Profile Auto-Saved"}
-                  </span>
+            {mounted && isSaved && (
+              <span className="inline-flex items-center gap-1 text-xs text-emerald-300 font-medium">
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                {lang === "ml" ? "വിവരങ്ങൾ സേവ് ചെയ്തിട്ടുണ്ട്" : "Profile Auto-Saved"}
+              </span>
+            )}
+          </div>
+
+          <h2 className="text-2xl sm:text-3xl font-extrabold mb-2 leading-snug">
+            {lang === "ml"
+              ? "നിങ്ങൾക്ക് എഴുതാൻ പറ്റുന്ന പരീക്ഷകൾ ഏതൊക്കെ?"
+              : "Find Govt Exams You Are Eligible For"}
+          </h2>
+          <p className="text-indigo-200 text-sm mb-6">
+            {lang === "ml"
+              ? "താഴെ നിങ്ങളുടെ വിവരങ്ങൾ നൽകുക. കാറ്റഗറി അനുസരിച്ചുള്ള പ്രായപരിധി ഇളവ് (Age Relaxation) തനിയെ കണക്കുകൂട്ടും."
+              : "Enter your details below. Age relaxation for OBC (+3 yrs) & SC/ST (+5 yrs) is applied automatically."}
+          </p>
+
+          <div className="bg-white text-slate-800 p-5 sm:p-6 rounded-2xl shadow-2xl border border-slate-200">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div>
+                <label className="flex items-center gap-1.5 text-xs font-bold text-slate-600 mb-1.5">
+                  <Calendar className="w-3.5 h-3.5 text-indigo-600" />
+                  {lang === "ml" ? "ജനനത്തീയതി (Date of Birth)" : "Date of Birth"}
+                </label>
+                <input
+                  type="date"
+                  value={dob}
+                  onChange={(e) => setDob(e.target.value)}
+                  className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-slate-50"
+                />
+                {exactAge && (
+                  <p className="text-xs text-indigo-600 font-semibold mt-1">
+                    {lang === "ml"
+                      ? `നിലവിലെ പ്രായം: ${exactAge.years} വയസ്സ്, ${exactAge.months} മാസം`
+                      : `Current Age: ${exactAge.years} Yrs, ${exactAge.months} Mos`}
+                  </p>
                 )}
               </div>
 
-              <h2 className="text-2xl sm:text-3xl font-extrabold mb-2 leading-snug">
-                {lang === "ml"
-                  ? "നിങ്ങൾക്ക് എഴുതാൻ പറ്റുന്ന പരീക്ഷകൾ ഏതൊക്കെ?"
-                  : "Find Govt Exams You Are Eligible For"}
-              </h2>
-              <p className="text-indigo-200 text-sm mb-6">
-                {lang === "ml"
-                  ? "താഴെ നിങ്ങളുടെ വിവരങ്ങൾ നൽകുക. കാറ്റഗറി അനുസരിച്ചുള്ള പ്രായപരിധി ഇളവ് (Age Relaxation) തനിയെ കണക്കുകൂട്ടും."
-                  : "Enter your details below. Age relaxation for OBC (+3 yrs) & SC/ST (+5 yrs) is applied automatically."}
-              </p>
+              <div>
+                <label className="flex items-center gap-1.5 text-xs font-bold text-slate-600 mb-1.5">
+                  <GraduationCap className="w-3.5 h-3.5 text-indigo-600" />
+                  {lang === "ml" ? "വിദ്യാഭ്യാസ യോഗ്യത" : "Highest Qualification"}
+                </label>
+                <select
+                  value={qualification}
+                  onChange={(e) => setQualification(e.target.value)}
+                  className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-slate-50"
+                >
+                  <option value="All">
+                    {lang === "ml" ? "എല്ലാം കാണിക്കുക (All)" : "Show All Qualifications"}
+                  </option>
+                  <option value="SSLC">SSLC (10th Pass)</option>
+                  <option value="+2">Plus Two (+2 / VHSE)</option>
+                  <option value="Degree">Degree (BA, BSc, BCom, etc.)</option>
+                  <option value="PG">PG / Professional (MCA, B.Tech, MSc)</option>
+                </select>
+              </div>
 
-              <div className="bg-white text-slate-800 p-5 sm:p-6 rounded-2xl shadow-2xl border border-slate-200">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div>
+                <label className="flex items-center gap-1.5 text-xs font-bold text-slate-600 mb-1.5">
+                  <ShieldCheck className="w-3.5 h-3.5 text-indigo-600" />
+                  {lang === "ml" ? "വിഭാഗം (Category)" : "Reservation Category"}
+                </label>
+                <select
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value as "General" | "OBC" | "SC/ST")}
+                  className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-slate-50"
+                >
+                  <option value="General">General (No Relaxation)</option>
+                  <option value="OBC">OBC / EWS (+3 Years Age Limit)</option>
+                  <option value="SC/ST">SC / ST (+5 Years Age Limit)</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="flex items-center gap-1.5 text-xs font-bold text-slate-600 mb-1.5">
+                  <UserCheck className="w-3.5 h-3.5 text-indigo-600" />
+                  {lang === "ml" ? "ജെൻഡർ (Gender)" : "Gender"}
+                </label>
+                <select
+                  value={gender}
+                  onChange={(e) => setGender(e.target.value as "All" | "Male" | "Female")}
+                  className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-slate-50"
+                >
+                  <option value="All">
+                    {lang === "ml" ? "എല്ലാവർക്കും (All)" : "All Genders"}
+                  </option>
+                  <option value="Male">{lang === "ml" ? "പുരുഷൻ (Male)" : "Male"}</option>
+                  <option value="Female">{lang === "ml" ? "സ്ത്രീ (Female)" : "Female"}</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="flex items-center gap-1.5 text-xs font-bold text-slate-600 mb-1.5">
+                  <MapPin className="w-3.5 h-3.5 text-indigo-600" />
+                  {lang === "ml" ? "പരീക്ഷാ മേഖല (Region)" : "Exam Region"}
+                </label>
+                <select
+                  value={region}
+                  onChange={(e) => setRegion(e.target.value as "All" | "Kerala" | "All India")}
+                  className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-slate-50"
+                >
+                  <option value="All">
+                    {lang === "ml" ? "കേരളം + ഓൾ ഇന്ത്യ (All)" : "Kerala + All India"}
+                  </option>
+                  <option value="Kerala">
+                    {lang === "ml" ? "കേരള പി.എസ്.സി മാത്രം (Kerala PSC)" : "Kerala PSC Only"}
+                  </option>
+                  <option value="All India">
+                    {lang === "ml" ? "കേന്ദ്ര സർക്കാർ (SSC / RRB / Bank)" : "Central Govt (All India)"}
+                  </option>
+                </select>
+              </div>
+
+              <div className="flex items-end">
+                <button
+                  onClick={handleReset}
+                  className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition cursor-pointer"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                  {lang === "ml" ? "ക്ലിയർ ചെയ്യുക (Reset)" : "Reset Details"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <main className="max-w-5xl mx-auto px-4 py-8">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
+          <h3 className="text-lg sm:text-xl font-extrabold text-slate-800 flex items-center gap-2">
+            <Briefcase className="w-5 h-5 text-indigo-600" />
+            {lang === "ml"
+              ? `നിങ്ങൾക്ക് യോഗ്യതയുള്ള പരീക്ഷകൾ (${eligibleExams.length})`
+              : `Your Eligible Exams (${eligibleExams.length})`}
+          </h3>
+          {ageRelaxation > 0 && (
+            <span className="text-xs font-bold bg-indigo-100 text-indigo-700 px-3 py-1 rounded-full">
+              +{ageRelaxation} Yrs {category} Relaxation Applied
+            </span>
+          )}
+        </div>
+
+        {eligibleExams.length === 0 ? (
+          <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center">
+            <p className="text-slate-600 font-semibold mb-2">
+              {lang === "ml"
+                ? "നൽകിയ വിവരങ്ങൾ അനുസരിച്ച് നിലവിൽ പരീക്ഷകളൊന്നും ലഭ്യമല്ല."
+                : "No matching exams found for the selected criteria."}
+            </p>
+            <button
+              onClick={handleReset}
+              className="text-sm text-indigo-600 font-bold underline cursor-pointer"
+            >
+              {lang === "ml" ? "എല്ലാ പരീക്ഷകളും കാണാൻ Reset ക്ലിക്ക് ചെയ്യുക" : "Reset filters to view all"}
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {eligibleExams.map((exam) => {
+              const effectiveMaxAge = exam.maxAgeGeneral + ageRelaxation;
+              const daysLeft = mounted ? getDaysRemaining(exam.lastDate) : null;
+              const isUrgent = daysLeft !== null && daysLeft >= 0 && daysLeft <= 7;
+              const isConfirmation = exam.currentStage === 3;
+
+              return (
+                <div
+                  key={exam.id}
+                  className={`bg-white rounded-2xl border p-5 shadow-sm hover:shadow-md transition flex flex-col justify-between ${
+                    isConfirmation
+                      ? "border-amber-400 ring-1 ring-amber-200"
+                      : "border-slate-200 hover:border-indigo-300"
+                  }`}
+                >
                   <div>
-                    <label className="flex items-center gap-1.5 text-xs font-bold text-slate-600 mb-1.5">
-                      <Calendar className="w-3.5 h-3.5 text-indigo-600" />
-                      {lang === "ml" ? "ജനനത്തീയതി (Date of Birth)" : "Date of Birth"}
-                    </label>
-                    <input
-                      type="date"
-                      value={dob}
-                      onChange={(e) => setDob(e.target.value)}
-                      className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-slate-50"
-                    />
-                    {exactAge && (
-                      <p className="text-xs text-indigo-600 font-semibold mt-1">
-                        {lang === "ml"
-                          ? `നിലവിലെ പ്രായം: ${exactAge.years} വയസ്സ്, ${exactAge.months} മാസം`
-                          : `Current Age: ${exactAge.years} Yrs, ${exactAge.months} Mos`}
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                      <div className="flex items-center gap-1.5">
+                        <span className="px-2.5 py-1 text-xs font-bold rounded-lg bg-indigo-50 text-indigo-700">
+                          {exam.board}
+                        </span>
+                        <span className="text-[11px] font-medium text-slate-400">
+                          {exam.categoryNo}
+                        </span>
+                      </div>
+
+                      {daysLeft !== null &&
+                        (daysLeft >= 0 ? (
+                          <span
+                            className={`inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-lg ${
+                              isUrgent
+                                ? "bg-rose-100 text-rose-700 animate-pulse"
+                                : "bg-emerald-50 text-emerald-700"
+                            }`}
+                          >
+                            <Clock className="w-3.5 h-3.5" />
+                            {daysLeft === 0
+                              ? lang === "ml"
+                                ? "ഇന്ന് അവസാന തീയതി!"
+                                : "Ends Today!"
+                              : lang === "ml"
+                              ? `${daysLeft} ദിവസം കൂടി ബാക്കി`
+                              : `${daysLeft} Days Left`}
+                          </span>
+                        ) : (
+                          <span className="text-xs font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg">
+                            {lang === "ml" ? "അപേക്ഷ അവസാനിച്ചു" : "Closed"}
+                          </span>
+                        ))}
+                    </div>
+
+                    <h4 className="text-base sm:text-lg font-extrabold text-slate-900 mb-3 leading-snug">
+                      {lang === "ml" ? exam.titleMl : exam.titleEn}
+                    </h4>
+
+                    <div className="mb-4 bg-slate-50 p-3 rounded-xl border border-slate-100">
+                      <div className="flex items-center justify-between text-[11px] font-bold mb-1.5">
+                        <span className="text-slate-500">
+                          {lang === "ml" ? "നിലവിലെ ഘട്ടം (Live Status):" : "Current Stage:"}
+                        </span>
+                        <span className={isConfirmation ? "text-amber-600" : "text-indigo-600"}>
+                          {lang === "ml"
+                            ? EXAM_STAGES[exam.currentStage - 1]?.ml
+                            : EXAM_STAGES[exam.currentStage - 1]?.en}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-6 gap-1 mb-2">
+                        {EXAM_STAGES.map((stage) => {
+                          const isCompleted = stage.id < exam.currentStage;
+                          const isCurrent = stage.id === exam.currentStage;
+                          return (
+                            <div
+                              key={stage.id}
+                              title={lang === "ml" ? stage.ml : stage.en}
+                              className={`h-2 rounded-full transition-all ${
+                                isCompleted
+                                  ? "bg-emerald-500"
+                                  : isCurrent
+                                  ? isConfirmation
+                                    ? "bg-amber-500"
+                                    : "bg-indigo-600"
+                                  : "bg-slate-200"
+                              }`}
+                            />
+                          );
+                        })}
+                      </div>
+
+                      <p
+                        className={`text-xs font-medium flex items-center gap-1.5 ${
+                          isConfirmation ? "text-amber-700 font-bold" : "text-slate-600"
+                        }`}
+                      >
+                        {isConfirmation && <AlertCircle className="w-3.5 h-3.5 shrink-0" />}
+                        {lang === "ml" ? exam.stageNoteMl : exam.stageNoteEn}
                       </p>
-                    )}
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 text-xs text-slate-600 mb-4">
+                      <div className="bg-slate-50 px-3 py-2 rounded-lg">
+                        <span className="block text-[11px] text-slate-400">
+                          {lang === "ml" ? "പ്രായപരിധി" : "Allowed Age"}
+                        </span>
+                        <span className="font-bold text-slate-800">
+                          {exam.minAge} - {effectiveMaxAge} {lang === "ml" ? "വയസ്സ്" : "Yrs"}
+                        </span>
+                      </div>
+                      <div className="bg-slate-50 px-3 py-2 rounded-lg">
+                        <span className="block text-[11px] text-slate-400">
+                          {lang === "ml" ? "ശമ്പളം" : "Salary"}
+                        </span>
+                        <span className="font-bold text-emerald-700">{exam.salary}</span>
+                      </div>
+                    </div>
                   </div>
 
-                  <div>
-                    <label className="flex items-center gap-1.5 text-xs font-bold text-slate-600 mb-1.5">
-                      <GraduationCap className="w-3.5 h-3.5 text-indigo-600" />
-                      {lang === "ml" ? "വിദ്യാഭ്യാസ യോഗ്യത" : "Highest Qualification"}
-                    </label>
-                    <select
-                      value={qualification}
-                      onChange={(e) => setQualification(e.target.value)}
-                      className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-slate-50"
-                    >
-                      <option value="All">
-                        {lang === "ml" ? "എല്ലാം കാണിക്കുക (All)" : "Show All Qualifications"}
-                      </option>
-                      <option value="SSLC">SSLC (10th Pass)</option>
-                      <option value="+2">Plus Two (+2 / VHSE)</option>
-                      <option value="Degree">Degree (BA, BSc, BCom, etc.)</option>
-                      <option value="PG">PG / Professional (MCA, B.Tech, MSc)</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="flex items-center gap-1.5 text-xs font-bold text-slate-600 mb-1.5">
-                      <ShieldCheck className="w-3.5 h-3.5 text-indigo-600" />
-                      {lang === "ml" ? "വിഭാഗം (Category)" : "Reservation Category"}
-                    </label>
-                    <select
-                      value={category}
-                      onChange={(e) => setCategory(e.target.value as "General" | "OBC" | "SC/ST")}
-                      className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-slate-50"
-                    >
-                      <option value="General">General (No Relaxation)</option>
-                      <option value="OBC">OBC / EWS (+3 Years Age Limit)</option>
-                      <option value="SC/ST">SC / ST (+5 Years Age Limit)</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="flex items-center gap-1.5 text-xs font-bold text-slate-600 mb-1.5">
-                      <UserCheck className="w-3.5 h-3.5 text-indigo-600" />
-                      {lang === "ml" ? "ജെൻഡർ (Gender)" : "Gender"}
-                    </label>
-                    <select
-                      value={gender}
-                      onChange={(e) => setGender(e.target.value as "All" | "Male" | "Female")}
-                      className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-slate-50"
-                    >
-                      <option value="All">
-                        {lang === "ml" ? "എല്ലാവർക്കും (All)" : "All Genders"}
-                      </option>
-                      <option value="Male">{lang === "ml" ? "പുരുഷൻ (Male)" : "Male"}</option>
-                      <option value="Female">{lang === "ml" ? "സ്ത്രീ (Female)" : "Female"}</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="flex items-center gap-1.5 text-xs font-bold text-slate-600 mb-1.5">
-                      <MapPin className="w-3.5 h-3.5 text-indigo-600" />
-                      {lang === "ml" ? "പരീക്ഷാ മേഖല (Region)" : "Exam Region"}
-                    </label>
-                    <select
-                      value={region}
-                      onChange={(e) => setRegion(e.target.value as "All" | "Kerala" | "All India")}
-                      className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-slate-50"
-                    >
-                      <option value="All">
-                        {lang === "ml" ? "കേരളം + ഓൾ ഇന്ത്യ (All)" : "Kerala + All India"}
-                      </option>
-                      <option value="Kerala">
-                        {lang === "ml" ? "കേരള പി.എസ്.സി മാത്രം (Kerala PSC)" : "Kerala PSC Only"}
-                      </option>
-                      <option value="All India">
-                        {lang === "ml" ? "കേന്ദ്ര സർക്കാർ (SSC / RRB / Bank)" : "Central Govt (All India)"}
-                      </option>
-                    </select>
-                  </div>
-
-                  <div className="flex items-end">
+                  <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-100">
                     <button
-                      onClick={handleReset}
-                      className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition cursor-pointer"
+                      onClick={() => handleWhatsAppShare(exam)}
+                      className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold transition cursor-pointer"
                     >
-                      <RotateCcw className="w-4 h-4" />
-                      {lang === "ml" ? "ക്ലിയർ ചെയ്യുക (Reset)" : "Reset Details"}
+                      {copiedId === exam.id ? (
+                        <Check className="w-3.5 h-3.5" />
+                      ) : (
+                        <Share2 className="w-3.5 h-3.5" />
+                      )}
+                      {lang === "ml" ? "WhatsApp ഷെയർ" : "Share"}
+                    </button>
+
+                    <button
+                      onClick={() => setSelectedExam(exam)}
+                      className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition cursor-pointer"
+                    >
+                      {lang === "ml" ? "വിശദാംശങ്ങൾ & അപേക്ഷ" : "Details & Apply"}
+                      <ArrowRight className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 </div>
-              </div>
-            </div>
-          </section>
-
-          <main className="max-w-5xl mx-auto px-4 py-8">
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
-              <h3 className="text-lg sm:text-xl font-extrabold text-slate-800 flex items-center gap-2">
-                <Briefcase className="w-5 h-5 text-indigo-600" />
-                {lang === "ml"
-                  ? `നിങ്ങൾക്ക് യോഗ്യതയുള്ള പരീക്ഷകൾ (${eligibleExams.length})`
-                  : `Your Eligible Exams (${eligibleExams.length})`}
-              </h3>
-              {ageRelaxation > 0 && (
-                <span className="text-xs font-bold bg-indigo-100 text-indigo-700 px-3 py-1 rounded-full">
-                  +{ageRelaxation} Yrs {category} Relaxation Applied
-                </span>
-              )}
-            </div>
-
-            {eligibleExams.length === 0 ? (
-              <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center">
-                <p className="text-slate-600 font-semibold mb-2">
-                  {lang === "ml"
-                    ? "നൽകിയ വിവരങ്ങൾ അനുസരിച്ച് നിലവിൽ പരീക്ഷകളൊന്നും ലഭ്യമല്ല."
-                    : "No matching exams found for the selected criteria."}
-                </p>
-                <button
-                  onClick={handleReset}
-                  className="text-sm text-indigo-600 font-bold underline cursor-pointer"
-                >
-                  {lang === "ml" ? "എല്ലാ പരീക്ഷകളും കാണാൻ Reset ക്ലിക്ക് ചെയ്യുക" : "Reset filters to view all"}
-                </button>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                {eligibleExams.map((exam) => {
-                  const effectiveMaxAge = exam.maxAgeGeneral + ageRelaxation;
-                  const daysLeft = mounted ? getDaysRemaining(exam.lastDate) : null;
-                  const isUrgent = daysLeft !== null && daysLeft >= 0 && daysLeft <= 7;
-                  const isConfirmation = exam.currentStage === 3;
-
-                  return (
-                    <div
-                      key={exam.id}
-                      className={`bg-white rounded-2xl border p-5 shadow-sm hover:shadow-md transition flex flex-col justify-between ${
-                        isConfirmation
-                          ? "border-amber-400 ring-1 ring-amber-200"
-                          : "border-slate-200 hover:border-indigo-300"
-                      }`}
-                    >
-                      <div>
-                        <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-                          <div className="flex items-center gap-1.5">
-                            <span className="px-2.5 py-1 text-xs font-bold rounded-lg bg-indigo-50 text-indigo-700">
-                              {exam.board}
-                            </span>
-                            <span className="text-[11px] font-medium text-slate-400">
-                              {exam.categoryNo}
-                            </span>
-                          </div>
-
-                          {daysLeft !== null &&
-                            (daysLeft >= 0 ? (
-                              <span
-                                className={`inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-lg ${
-                                  isUrgent
-                                    ? "bg-rose-100 text-rose-700 animate-pulse"
-                                    : "bg-emerald-50 text-emerald-700"
-                                }`}
-                              >
-                                <Clock className="w-3.5 h-3.5" />
-                                {daysLeft === 0
-                                  ? lang === "ml"
-                                    ? "ഇന്ന് അവസാന തീയതി!"
-                                    : "Ends Today!"
-                                  : lang === "ml"
-                                  ? `${daysLeft} ദിവസം കൂടി ബാക്കി`
-                                  : `${daysLeft} Days Left`}
-                              </span>
-                            ) : (
-                              <span className="text-xs font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg">
-                                {lang === "ml" ? "അപേക്ഷ അവസാനിച്ചു" : "Closed"}
-                              </span>
-                            ))}
-                        </div>
-
-                        <h4 className="text-base sm:text-lg font-extrabold text-slate-900 mb-3 leading-snug">
-                          {lang === "ml" ? exam.titleMl : exam.titleEn}
-                        </h4>
-
-                        <div className="mb-4 bg-slate-50 p-3 rounded-xl border border-slate-100">
-                          <div className="flex items-center justify-between text-[11px] font-bold mb-1.5">
-                            <span className="text-slate-500">
-                              {lang === "ml" ? "നിലവിലെ ഘട്ടം (Live Status):" : "Current Stage:"}
-                            </span>
-                            <span className={isConfirmation ? "text-amber-600" : "text-indigo-600"}>
-                              {lang === "ml"
-                                ? EXAM_STAGES[exam.currentStage - 1]?.ml
-                                : EXAM_STAGES[exam.currentStage - 1]?.en}
-                            </span>
-                          </div>
-
-                          <div className="grid grid-cols-6 gap-1 mb-2">
-                            {EXAM_STAGES.map((stage) => {
-                              const isCompleted = stage.id < exam.currentStage;
-                              const isCurrent = stage.id === exam.currentStage;
-                              return (
-                                <div
-                                  key={stage.id}
-                                  title={lang === "ml" ? stage.ml : stage.en}
-                                  className={`h-2 rounded-full transition-all ${
-                                    isCompleted
-                                      ? "bg-emerald-500"
-                                      : isCurrent
-                                      ? isConfirmation
-                                        ? "bg-amber-500"
-                                        : "bg-indigo-600"
-                                      : "bg-slate-200"
-                                  }`}
-                                />
-                              );
-                            })}
-                          </div>
-
-                          <p
-                            className={`text-xs font-medium flex items-center gap-1.5 ${
-                              isConfirmation ? "text-amber-700 font-bold" : "text-slate-600"
-                            }`}
-                          >
-                            {isConfirmation && <AlertCircle className="w-3.5 h-3.5 shrink-0" />}
-                            {lang === "ml" ? exam.stageNoteMl : exam.stageNoteEn}
-                          </p>
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-2 text-xs text-slate-600 mb-4">
-                          <div className="bg-slate-50 px-3 py-2 rounded-lg">
-                            <span className="block text-[11px] text-slate-400">
-                              {lang === "ml" ? "പ്രായപരിധി" : "Allowed Age"}
-                            </span>
-                            <span className="font-bold text-slate-800">
-                              {exam.minAge} - {effectiveMaxAge} {lang === "ml" ? "വയസ്സ്" : "Yrs"}
-                            </span>
-                          </div>
-                          <div className="bg-slate-50 px-3 py-2 rounded-lg">
-                            <span className="block text-[11px] text-slate-400">
-                              {lang === "ml" ? "ശമ്പളം" : "Salary"}
-                            </span>
-                            <span className="font-bold text-emerald-700">{exam.salary}</span>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-100">
-                        <button
-                          onClick={() => handleWhatsAppShare(exam)}
-                          className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold transition cursor-pointer"
-                        >
-                          {copiedId === exam.id ? (
-                            <Check className="w-3.5 h-3.5" />
-                          ) : (
-                            <Share2 className="w-3.5 h-3.5" />
-                          )}
-                          {lang === "ml" ? "WhatsApp ഷെയർ" : "Share"}
-                        </button>
-
-                        <button
-                          onClick={() => setSelectedExam(exam)}
-                          className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition cursor-pointer"
-                        >
-                          {lang === "ml" ? "വിശദാംശങ്ങൾ & അപേക്ഷ" : "Details & Apply"}
-                          <ArrowRight className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </main>
-        </>
-      )}
+              );
+            })}
+          </div>
+        )}
+      </main>
 
       {selectedExam && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
@@ -908,11 +809,11 @@ export default function Home() {
                 <ExternalLink className="w-4 h-4" />
               </a>
               <Link
-                 href={`/exam/${selectedExam.id}`}
-                 className="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-400 text-sm font-medium transition"
+                href={`/exam/${selectedExam.id}`}
+                className="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-400 text-sm font-medium transition"
               >
-                 {lang === "ml" ? "പൂർണ്ണ വിവരങ്ങൾ" : "Full Page"} →
-                </Link>
+                {lang === "ml" ? "പൂർണ്ണ വിവരങ്ങൾ" : "Full Page"} →
+              </Link>
             </div>
           </div>
         </div>
