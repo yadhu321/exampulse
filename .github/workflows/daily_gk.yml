@@ -1,0 +1,28 @@
+name: Daily GK & Current Affairs
+
+on:
+  schedule:
+    - cron: "30 0 * * *" # Daily 6:00 AM IST
+  workflow_dispatch:
+
+jobs:
+  generate-gk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install groq supabase
+
+      - name: Run GK generator script
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: python scripts/generate_daily_gk.py
