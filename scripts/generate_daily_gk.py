@@ -41,12 +41,16 @@ model_id = next(
 print("Using model:", model_id)
 
 response = groq_client.chat.completions.create(
-    model=model_id,
+    model="openai/gpt-oss-120b",
     messages=[{"role": "user", "content": prompt}],
     temperature=0.4,
 )
-
 raw_text = response.choices[0].message.content.strip()
+if raw_text.startswith("```"):
+    raw_text = raw_text.split("```")[1]
+    if raw_text.startswith("json"):
+        raw_text = raw_text[4:]
+raw_text = raw_text.strip()
 items = json.loads(raw_text)
 
 rows = []
