@@ -45,6 +45,7 @@ response = groq_client.chat.completions.create(
     messages=[{"role": "user", "content": prompt}],
     temperature=0.4,
 )
+
 raw_text = response.choices[0].message.content.strip()
 if raw_text.startswith("```"):
     raw_text = raw_text.split("```")[1]
