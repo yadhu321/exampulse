@@ -219,6 +219,11 @@ export default function DailyQuizPage() {
           </div>
         )}
       </div>
+      <p className="mt-8 text-center text-xs text-gray-500">
+  Questions are AI-generated for practice purposes and may occasionally contain errors. 
+  Please verify important facts with official sources. ExamPulse is not affiliated with 
+  Kerala PSC, SSC, or any government body.
+</p>
     </div>
   );
 }
