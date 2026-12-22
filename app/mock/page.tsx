@@ -165,7 +165,7 @@ export default function MockExamPage() {
     return (
       <main className="mx-auto max-w-2xl px-4 py-10">
         <div className="rounded-xl border border-gray-700 bg-gray-900 p-6 text-center">
-          <h1 className="text-2xl font-bold">{selectedExam} Result</h1>
+          <h1 className="text-2xl font-bold text-white">{selectedExam} Result</h1>
           <p className="mt-2 text-4xl font-extrabold text-blue-400">
             {res.score} / {questions.length}
           </p>
@@ -195,8 +195,8 @@ export default function MockExamPage() {
                 key={q.id}
                 className="rounded-lg border border-gray-700 bg-gray-900 p-4"
               >
-                <p className="font-medium">
-                  {idx + 1}. {q.question}
+               <p className="font-medium text-white">
+                {idx + 1}. {q.question}
                 </p>
                 <p className="mt-2 text-sm text-green-400">
                   Correct: {q.options[q.correct_index]}
@@ -242,7 +242,7 @@ export default function MockExamPage() {
       </div>
 
       <div className="mt-6 rounded-xl border border-gray-700 bg-gray-900 p-6">
-        <p className="text-lg font-medium">{q.question}</p>
+       <p className="text-lg font-medium text-white">{q.question}</p>
         <div className="mt-5 space-y-3">
           {q.options.map((opt, i) => {
             const selected = answers[currentIdx] === i;
