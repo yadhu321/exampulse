@@ -21,21 +21,32 @@ FEEDS = [
     ("International", "", "The Hindu International", "https://www.thehindu.com/news/international/feeder/default.rss"),
 ]
 
+# ഇതിനകം Supabase-ൽ ഉള്ള URL-കൾ എടുക്കുക
+existing = supabase.table("current_affairs").select("source_url").execute()
+existing_urls = {row["source_url"] for row in (existing.data or []) if row.get("source_url")}
+
 raw_articles = []
 for category, state_name, source_name, feed_url in FEEDS:
     feed = feedparser.parse(feed_url)
-    for entry in feed.entries[:2]:  # ഓരോ വിഭാഗത്തിൽ നിന്നും 2 വാർത്തകൾ വീതം
+    added = 0
+    for entry in feed.entries:
+        if entry.link in existing_urls:
+            continue
         raw_articles.append({
             "category": category,
             "state_name": state_name,
             "source": source_name,
-            "source_url": entry.link,  # Exact article URL
+            "source_url": entry.link,
             "headline": entry.title,
             "description": getattr(entry, "summary", "")[:300],
         })
+        added += 1
+        if added >= 2:  # ഓരോ വിഭാഗത്തിൽ നിന്നും പരമാവധി 2 പുതിയ വാർത്തകൾ
+            break
 
 if not raw_articles:
-    raise RuntimeError("No articles fetched from RSS feeds.")
+    print("No new articles to insert.")
+    raise SystemExit(0)
 
 # 2. Groq AI-യോട് മലയാളത്തിലും ഇംഗ്ലീഷിലും ചെറിയ summary തയ്യാറാക്കാൻ പറയുക
 prompt = f"""

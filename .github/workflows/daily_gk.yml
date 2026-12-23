@@ -2,9 +2,10 @@ name: Daily GK & Current Affairs
 
 on:
   schedule:
-    - cron: "30 0 * * *" # Daily 6:00 AM IST
+    - cron: '0 */3 * * *'   # എല്ലാ 3 മണിക്കൂർ കൂടുമ്പോഴും ഓട്ടോമാറ്റിക്കായി റൺ ചെയ്യും
   workflow_dispatch:
 
+    
 jobs:
   generate-gk:
     runs-on: ubuntu-latest

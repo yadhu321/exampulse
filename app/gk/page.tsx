@@ -28,7 +28,7 @@ export default function GKPage() {
   const [items, setItems] = useState<GKItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState("All");
-  const [lang, setLang] = useState<"en" | "ml">("ml");
+  const [lang, setLang] = useState<"en" | "ml">("en");
 
   useEffect(() => {
     async function fetchGK() {
@@ -77,19 +77,9 @@ export default function GKPage() {
             </p>
           </div>
 
-          {/* Language Toggle */}
+          {/* Language Toggle (English First) */}
           <div className="inline-flex items-center bg-white border border-slate-200 rounded-lg p-1 self-start">
             <Globe className="w-4 h-4 text-slate-400 mx-2" />
-            <button
-              onClick={() => setLang("ml")}
-              className={`px-3 py-1 text-xs font-bold rounded-md transition ${
-                lang === "ml"
-                  ? "bg-indigo-600 text-white"
-                  : "text-slate-600 hover:bg-slate-100"
-              }`}
-            >
-              മലയാളം
-            </button>
             <button
               onClick={() => setLang("en")}
               className={`px-3 py-1 text-xs font-bold rounded-md transition ${
@@ -99,6 +89,16 @@ export default function GKPage() {
               }`}
             >
               English
+            </button>
+            <button
+              onClick={() => setLang("ml")}
+              className={`px-3 py-1 text-xs font-bold rounded-md transition ${
+                lang === "ml"
+                  ? "bg-indigo-600 text-white"
+                  : "text-slate-600 hover:bg-slate-100"
+              }`}
+            >
+              മലയാളം
             </button>
           </div>
         </div>
