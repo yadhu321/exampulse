@@ -37,11 +37,11 @@ Return ONLY a valid JSON array of 6 objects with this exact structure:
 For "National" and "International", set "state_name" to "".
 Do not include markdown formatting or extra text outside the JSON array.
 """
-
 response = groq_client.chat.completions.create(
     model="openai/gpt-oss-120b",
     messages=[{"role": "user", "content": prompt}],
-    temperature=0.4,
+    temperature=0.3,
+    max_tokens=4096,
 )
 
 raw_text = response.choices[0].message.content.strip()
