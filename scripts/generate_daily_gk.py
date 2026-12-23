@@ -14,11 +14,22 @@ supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
 
 today_str = date.today().isoformat()
 
-# 1. യഥാർത്ഥ RSS ഫീഡുകളിൽ നിന്ന് വാർത്തകളും exact article URL-ഉം എടുക്കുക
 FEEDS = [
+    # --- STATE (Kerala & India) ---
     ("State", "Kerala", "The Hindu Kerala", "https://www.thehindu.com/news/national/kerala/feeder/default.rss"),
+    ("State", "Kerala", "Times of India Kochi", "https://timesofindia.indiatimes.com/rssfeeds/1898272.cms"),
+    
+    # --- NATIONAL (India) ---
     ("National", "", "The Hindu National", "https://www.thehindu.com/news/national/feeder/default.rss"),
-    ("International", "", "The Hindu International", "https://www.thehindu.com/news/international/feeder/default.rss"),
+    ("National", "", "The Indian Express", "https://indianexpress.com/section/india/feed/"),
+    ("National", "", "Times of India India", "https://timesofindia.indiatimes.com/rssfeeds/-2128936835.cms"),
+    ("National", "", "NDTV India", "https://feeds.feedburner.com/ndtvnews-india-news"),
+
+    # --- INTERNATIONAL (World) ---
+    ("International", "", "The Hindu World", "https://www.thehindu.com/news/international/feeder/default.rss"),
+    ("International", "", "BBC World", "http://feeds.bbci.co.uk/news/world/rss.xml"),
+    ("International", "", "Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml"),
+    ("International", "", "Indian Express World", "https://indianexpress.com/section/world/feed/"),
 ]
 
 # ഇതിനകം Supabase-ൽ ഉള്ള URL-കൾ എടുക്കുക
@@ -41,7 +52,7 @@ for category, state_name, source_name, feed_url in FEEDS:
             "description": getattr(entry, "summary", "")[:300],
         })
         added += 1
-        if added >= 2:  # ഓരോ വിഭാഗത്തിൽ നിന്നും പരമാവധി 2 പുതിയ വാർത്തകൾ
+        if added >= 1:  # ഓരോ വിഭാഗത്തിൽ നിന്നും പരമാവധി 1 പുതിയ വാർത്തകൾ
             break
 
 if not raw_articles:
