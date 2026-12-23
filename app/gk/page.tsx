@@ -33,10 +33,17 @@ export default function GKPage() {
   useEffect(() => {
     async function fetchGK() {
       setLoading(true);
+
+      // അവസാന 5 ദിവസത്തെ മാത്രം കാണിക്കുക
+      const fiveDaysAgo = new Date();
+      fiveDaysAgo.setDate(fiveDaysAgo.getDate() - 5);
+      const cutoffDate = fiveDaysAgo.toISOString().split("T")[0];
+
       const { data, error } = await supabase
         .from("current_affairs")
         .select("*")
-        .order("date", { ascending: false })
+        .gte("date", cutoffDate)
+        .order("date", { ascending: false }) // പുതിയവ മുകളിൽ, പഴയവ താഴെ
         .order("id", { ascending: false });
 
       if (!error && data) {
@@ -66,7 +73,7 @@ export default function GKPage() {
               GK &amp; Current Affairs
             </h1>
             <p className="text-slate-600 text-sm mt-1">
-              Daily exam-oriented updates categorized into State, National &amp; International.
+              Last 5 days of exam-oriented updates (newest first).
             </p>
           </div>
 

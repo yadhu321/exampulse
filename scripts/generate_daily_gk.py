@@ -1,6 +1,7 @@
 import os
 import json
-from datetime import date
+from datetime import date, timedelta
+import feedparser
 from groq import Groq
 from supabase import create_client
 
@@ -13,30 +14,45 @@ supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
 
 today_str = date.today().isoformat()
 
-prompt = f"""
-Generate 6 important, exam-oriented Current Affairs items for Indian government exam aspirants (State PSC, SSC, Banking, UPSC) for the date {today_str}.
-
-Use ONLY these 3 exact categories:
-- "State" (2 items: one about Kerala and one about another Indian state like Gujarat, Tamil Nadu, Maharashtra, etc. Include "state_name")
-- "National" (2 items: major Indian news, science/aviation, policies, economy)
-- "International" (2 items: global summits, international treaties, environment/wildlife, foreign relations)
-
-Return ONLY a valid JSON array of 6 objects with this exact structure:
-[
-  {{
-    "category": "State",
-    "state_name": "Kerala",
-    "title_en": "Short headline in English",
-    "title_ml": "Short headline in Malayalam",
-    "summary_en": "2 concise exam-focused sentences in English.",
-    "summary_ml": "2 concise exam-focused sentences in Malayalam.",
-    "source": "PIB / The Hindu / PRD Kerala",
-    "source_url": "https://pib.gov.in"
-  }}
+# 1. യഥാർത്ഥ RSS ഫീഡുകളിൽ നിന്ന് വാർത്തകളും exact article URL-ഉം എടുക്കുക
+FEEDS = [
+    ("State", "Kerala", "The Hindu Kerala", "https://www.thehindu.com/news/national/kerala/feeder/default.rss"),
+    ("National", "", "The Hindu National", "https://www.thehindu.com/news/national/feeder/default.rss"),
+    ("International", "", "The Hindu International", "https://www.thehindu.com/news/international/feeder/default.rss"),
 ]
-For "National" and "International", set "state_name" to "".
-Do not include markdown formatting or extra text outside the JSON array.
+
+raw_articles = []
+for category, state_name, source_name, feed_url in FEEDS:
+    feed = feedparser.parse(feed_url)
+    for entry in feed.entries[:2]:  # ഓരോ വിഭാഗത്തിൽ നിന്നും 2 വാർത്തകൾ വീതം
+        raw_articles.append({
+            "category": category,
+            "state_name": state_name,
+            "source": source_name,
+            "source_url": entry.link,  # Exact article URL
+            "headline": entry.title,
+            "description": getattr(entry, "summary", "")[:300],
+        })
+
+if not raw_articles:
+    raise RuntimeError("No articles fetched from RSS feeds.")
+
+# 2. Groq AI-യോട് മലയാളത്തിലും ഇംഗ്ലീഷിലും ചെറിയ summary തയ്യാറാക്കാൻ പറയുക
+prompt = f"""
+You are creating concise exam-oriented current affairs for Indian government exam aspirants (PSC, SSC, Banking, UPSC).
+Below are {len(raw_articles)} real news articles as JSON. For EACH article, return an object with:
+- "index" (matching its position 0 to {len(raw_articles)-1})
+- "title_en" (short exam headline in English)
+- "title_ml" (short exam headline in Malayalam)
+- "summary_en" (1-2 concise sentences in English, under 25 words)
+- "summary_ml" (1-2 concise sentences in Malayalam, under 25 words)
+
+Return ONLY a valid JSON array. No markdown, no extra text.
+
+Articles:
+{json.dumps(raw_articles, ensure_ascii=False)}
 """
+
 response = groq_client.chat.completions.create(
     model="openai/gpt-oss-120b",
     messages=[{"role": "user", "content": prompt}],
@@ -51,21 +67,30 @@ if raw_text.startswith("```"):
         raw_text = raw_text[4:]
 raw_text = raw_text.strip()
 
-items = json.loads(raw_text)
+summaries = json.loads(raw_text)
 
+# 3. യഥാർത്ഥ URL-ഉം AI summary-യും ചേർത്ത് rows ഉണ്ടാക്കുക
 rows = []
-for item in items:
+for s in summaries:
+    idx = s["index"]
+    orig = raw_articles[idx]
     rows.append({
         "date": today_str,
-        "category": item["category"],
-        "state_name": item.get("state_name", "") or None,
-        "title_en": item["title_en"],
-        "title_ml": item["title_ml"],
-        "summary_en": item["summary_en"],
-        "summary_ml": item["summary_ml"],
-        "source": item.get("source", "PIB / News"),
-        "source_url": item.get("source_url", ""),
+        "category": orig["category"],
+        "state_name": orig["state_name"] or None,
+        "title_en": s["title_en"],
+        "title_ml": s["title_ml"],
+        "summary_en": s["summary_en"],
+        "summary_ml": s["summary_ml"],
+        "source": orig["source"],
+        "source_url": orig["source_url"],
     })
 
+# 4. Supabase-ൽ ഇൻസെർട്ട് ചെയ്യുക
 supabase.table("current_affairs").insert(rows).execute()
-print(f"Inserted {len(rows)} categorized GK items for {today_str}.")
+print(f"Inserted {len(rows)} real GK items with exact URLs for {today_str}.")
+
+# 5. 5 ദിവസത്തിലധികം പഴയവ Supabase-ൽ നിന്ന് ഓട്ടോമാറ്റിക്കായി ഡിലീറ്റ് ചെയ്യുക
+cutoff_date = (date.today() - timedelta(days=5)).isoformat()
+supabase.table("current_affairs").delete().lt("date", cutoff_date).execute()
+print(f"Deleted current affairs older than {cutoff_date}.")
