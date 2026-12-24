@@ -1,0 +1,27 @@
+name: Auto Sync PYQ Papers
+
+on:
+  schedule:
+    - cron: '30 0 * * *'   # എല്ലാ ദിവസവും രാവിലെ 6:00 AM IST-ന് (00:30 UTC) ഓട്ടോമാറ്റിക്കായി റൺ ചെയ്യും
+  workflow_dispatch:       # ആവശ്യമുള്ളപ്പോൾ GitHub Actions-ൽ നിന്ന് മാനുവലായി റൺ ചെയ്യാം
+
+jobs:
+  sync-pyq:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install requests beautifulsoup4 supabase
+
+      - name: Run PYQ sync script
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: python scripts/sync_pyq.py
