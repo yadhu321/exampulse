@@ -26,55 +26,42 @@ EXCLUDED_KEYWORDS = [
 
 def is_clean_paper(text: str, url: str) -> bool:
     combined = f"{text} {url}".lower()
-    for word in EXCLUDED_KEYWORDS:
-        if word in combined:
-            return False
-    return True
+    return not any(word in combined for word in EXCLUDED_KEYWORDS)
 
+# 1. Kerala PSC Scraper
 def scrape_kerala_psc():
     url = "https://www.keralapsc.gov.in/previous-question-papers"
-    rows_to_insert = []
-
+    rows = []
     try:
         res = requests.get(url, headers=HEADERS, timeout=25)
         res.raise_for_status()
-        print(f"Fetched page successfully (status {res.status_code}, length {len(res.text)})")
     except Exception as e:
-        print(f"Error fetching Kerala PSC page: {e}")
-        return rows_to_insert
+        print(f"[Kerala PSC] Error: {e}")
+        return rows
 
     soup = BeautifulSoup(res.text, "html.parser")
-    table_rows = soup.find_all("tr")
-    print(f"Found {len(table_rows)} table rows.")
-
-    for tr in table_rows:
-        pdf_links = tr.find_all("a", href=True)
-        qp_url = None
-        ak_url = None
+    for tr in soup.find_all("tr"):
         row_text = tr.get_text(" ", strip=True)
-
         if not row_text or not is_clean_paper(row_text, ""):
             continue
 
-        for a in pdf_links:
+        qp_url, ak_url = None, None
+        for a in tr.find_all("a", href=True):
             href = a["href"]
             if ".pdf" not in href.lower():
                 continue
             full_url = urljoin(url, href)
             link_text = a.get_text(" ", strip=True).lower()
-
             if "answer" in link_text or "key" in link_text or "key" in full_url.lower():
                 ak_url = full_url
-            else:
-                if not qp_url:
-                    qp_url = full_url
+            elif not qp_url:
+                qp_url = full_url
 
         if qp_url and qp_url not in existing_urls and is_clean_paper(row_text, qp_url):
-            clean_title = re.sub(r"\s+", " ", row_text).strip()
             clean_title = re.sub(
                 r"(?i)(download|pdf|click here|question paper|answer key|provisional|final)",
                 "",
-                clean_title
+                re.sub(r"\s+", " ", row_text).strip()
             ).strip(" -|:,")
             if len(clean_title) < 6:
                 clean_title = "Kerala PSC Question Paper"
@@ -83,26 +70,71 @@ def scrape_kerala_psc():
             year = int(year_match.group(1)) if year_match else 2026
             language = "Malayalam" if "malayalam" in row_text.lower() else "English"
 
-            rows_to_insert.append({
+            rows.append({
                 "title": clean_title[:140],
                 "exam_name": "Kerala PSC",
                 "category": "Kerala PSC",
                 "year": year,
                 "language": language,
                 "pdf_url": qp_url,
-                "answer_key_url": ak_url,  # ഉണ്ട് എങ്കിൽ ലിങ്ക്, ഇല്ലെങ്കിൽ None
+                "answer_key_url": ak_url,
             })
             existing_urls.add(qp_url)
-
-        if len(rows_to_insert) >= 15:
+        if len(rows) >= 10:
             break
+    print(f"[Kerala PSC] Found {len(rows)} new papers.")
+    return rows
 
-    return rows_to_insert
+# 2. UPSC Scraper
+def scrape_upsc():
+    url = "https://upsc.gov.in/examinations/previous-question-papers"
+    rows = []
+    try:
+        res = requests.get(url, headers=HEADERS, timeout=25)
+        res.raise_for_status()
+    except Exception as e:
+        print(f"[UPSC] Error: {e}")
+        return rows
+
+    soup = BeautifulSoup(res.text, "html.parser")
+    for a in soup.find_all("a", href=True):
+        href = a["href"]
+        if ".pdf" not in href.lower():
+            continue
+
+        full_url = urljoin(url, href)
+        if full_url in existing_urls:
+            continue
+
+        title = a.get_text(" ", strip=True)
+        if not title or len(title) < 5 or not is_clean_paper(title, full_url):
+            continue
+
+        year_match = re.search(r"(20\d{2})", title) or re.search(r"(20\d{2})", full_url)
+        year = int(year_match.group(1)) if year_match else 2026
+
+        rows.append({
+            "title": title[:140],
+            "exam_name": "UPSC",
+            "category": "UPSC",
+            "year": year,
+            "language": "English",
+            "pdf_url": full_url,
+            "answer_key_url": None,
+        })
+        existing_urls.add(full_url)
+        if len(rows) >= 10:
+            break
+    print(f"[UPSC] Found {len(rows)} new papers.")
+    return rows
 
 if __name__ == "__main__":
-    new_papers = scrape_kerala_psc()
-    if new_papers:
-        supabase.table("pyq_papers").insert(new_papers).execute()
-        print(f"Inserted {len(new_papers)} clean PYQ papers.")
+    all_new_papers = []
+    all_new_papers.extend(scrape_kerala_psc())
+    all_new_papers.extend(scrape_upsc())
+
+    if all_new_papers:
+        supabase.table("pyq_papers").insert(all_new_papers).execute()
+        print(f"Total inserted: {len(all_new_papers)} new PYQ papers.")
     else:
-        print("No new matching PYQ papers found.")
+        print("No new PYQ papers found.")
