@@ -94,11 +94,11 @@ export default function AdminDashboard() {
   } | null>(null);
   const [resourceSaving, setResourceSaving] = useState(false);
 
-  const [pyq, setPyq] = useState({
+ const [pyq, setPyq] = useState({
     title: "",
     exam_name: "",
     category: "Kerala PSC",
-    year: new Date().getFullYear().toString(),
+    year: "2026", // static default instead of new Date()
     language: "English",
     pdf_url: "",
     answer_key_url: "",
@@ -115,14 +115,20 @@ export default function AdminDashboard() {
   });
 
   const adminPin = process.env.NEXT_PUBLIC_ADMIN_PIN || "2026";
-
-  useEffect(() => {
+  
+useEffect(() => {
     const savedAuth = sessionStorage.getItem("exam_admin_auth");
     const savedPin = sessionStorage.getItem("exam_admin_pin");
     if (savedAuth === "true") {
       setIsAuthenticated(true);
       if (savedPin) setPinInput(savedPin);
     }
+
+    // Set current year safely on the client
+    setPyq((prev) => ({
+      ...prev,
+      year: new Date().getFullYear().toString(),
+    }));
   }, []);
 
   const fetchExams = useCallback(async () => {
