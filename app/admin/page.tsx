@@ -11,6 +11,10 @@ import {
   RefreshCw,
   ShieldAlert,
   Sparkles,
+  FileText,
+  BookOpen,
+  Briefcase,
+  AlertCircle,
 } from "lucide-react";
 import { supabase, isSupabaseConfigured } from "../../lib/supabase";
 import { SITE_CONFIG } from "../../config/site";
@@ -51,7 +55,9 @@ export default function AdminDashboard() {
   const [pinInput, setPinInput] = useState("");
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [authError, setAuthError] = useState("");
+  const [activeTab, setActiveTab] = useState<"exams" | "pyq" | "book">("exams");
 
+  // Exams State
   const [exams, setExams] = useState<DbExam[]>([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -81,12 +87,41 @@ export default function AdminDashboard() {
     "അപേക്ഷിക്കുന്നതിന് മുൻപ് ഒഫീഷ്യൽ വിജ്ഞാപനം പരിശോധിക്കുക\nOMR / കമ്പ്യൂട്ടർ പരീക്ഷ വഴി തിരഞ്ഞെടുപ്പ്"
   );
 
+  // PYQ & Book State
+  const [resourceStatus, setResourceStatus] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+  const [resourceSaving, setResourceSaving] = useState(false);
+
+  const [pyq, setPyq] = useState({
+    title: "",
+    exam_name: "",
+    category: "Kerala PSC",
+    year: new Date().getFullYear().toString(),
+    language: "English",
+    pdf_url: "",
+    answer_key_url: "",
+  });
+
+  const [book, setBook] = useState({
+    title: "",
+    subject: "GK",
+    category: "Kerala PSC",
+    material_type: "Notes",
+    language: "English",
+    author_or_source: "ExamPulse",
+    pdf_url: "",
+  });
+
   const adminPin = process.env.NEXT_PUBLIC_ADMIN_PIN || "2026";
 
   useEffect(() => {
     const savedAuth = sessionStorage.getItem("exam_admin_auth");
+    const savedPin = sessionStorage.getItem("exam_admin_pin");
     if (savedAuth === "true") {
       setIsAuthenticated(true);
+      if (savedPin) setPinInput(savedPin);
     }
   }, []);
 
@@ -115,6 +150,7 @@ export default function AdminDashboard() {
     if (pinInput === adminPin) {
       setIsAuthenticated(true);
       sessionStorage.setItem("exam_admin_auth", "true");
+      sessionStorage.setItem("exam_admin_pin", pinInput);
       setAuthError("");
     } else {
       setAuthError("Wrong Admin PIN! Check .env.local");
@@ -168,6 +204,58 @@ export default function AdminDashboard() {
     setSaving(false);
   };
 
+  const handleAddResource = async (e: React.FormEvent, type: "pyq" | "book") => {
+    e.preventDefault();
+    setResourceSaving(true);
+    setResourceStatus(null);
+
+    try {
+      const currentPin = pinInput || sessionStorage.getItem("exam_admin_pin") || "";
+      const res = await fetch("/api/admin/add", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          password: currentPin,
+          type,
+          data: type === "pyq" ? pyq : book,
+        }),
+      });
+
+      const result = await res.json();
+
+      if (!res.ok) {
+        setResourceStatus({ type: "error", text: result.error || "Something went wrong." });
+      } else {
+        setResourceStatus({ type: "success", text: result.message });
+        if (type === "pyq") {
+          setPyq({
+            title: "",
+            exam_name: "",
+            category: "Kerala PSC",
+            year: new Date().getFullYear().toString(),
+            language: "English",
+            pdf_url: "",
+            answer_key_url: "",
+          });
+        } else {
+          setBook({
+            title: "",
+            subject: "GK",
+            category: "Kerala PSC",
+            material_type: "Notes",
+            language: "English",
+            author_or_source: "ExamPulse",
+            pdf_url: "",
+          });
+        }
+      }
+    } catch {
+      setResourceStatus({ type: "error", text: "Network error. Please try again." });
+    } finally {
+      setResourceSaving(false);
+    }
+  };
+
   const handleQuickStageUpdate = async (id: string, newStage: number) => {
     if (!supabase) return;
     const stageLabels: Record<number, { en: string; ml: string }> = {
@@ -216,7 +304,7 @@ export default function AdminDashboard() {
               {SITE_CONFIG.nameEn} Admin
             </h1>
             <p className="text-xs text-slate-500 mt-1">
-              Enter your Admin PIN to manage live exams
+              Enter your Admin PIN to manage live exams, PYQs &amp; books
             </p>
           </div>
 
@@ -264,7 +352,7 @@ export default function AdminDashboard() {
                 {SITE_CONFIG.nameEn} • Control Panel
               </h1>
               <p className="text-xs text-slate-400">
-                Add new notifications & update live exam stages in 1 click
+                Manage exams, PYQ question papers &amp; study materials
               </p>
             </div>
           </div>
@@ -294,40 +382,321 @@ export default function AdminDashboard() {
           </div>
         )}
 
-        <section className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-          <h2 className="text-base font-extrabold text-slate-800 mb-4 flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-indigo-600" />
-            Live Exams in Database ({exams.length})
-          </h2>
+        {/* Section Tabs */}
+        <div className="flex flex-wrap gap-2 bg-white p-2 rounded-2xl border border-slate-200 shadow-sm">
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab("exams");
+              setResourceStatus(null);
+            }}
+            className={`flex-1 min-w-[120px] inline-flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer ${
+              activeTab === "exams"
+                ? "bg-indigo-600 text-white shadow-sm"
+                : "text-slate-600 hover:bg-slate-100"
+            }`}
+          >
+            <Briefcase className="w-4 h-4" />
+            Live Exams
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab("pyq");
+              setResourceStatus(null);
+            }}
+            className={`flex-1 min-w-[120px] inline-flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer ${
+              activeTab === "pyq"
+                ? "bg-indigo-600 text-white shadow-sm"
+                : "text-slate-600 hover:bg-slate-100"
+            }`}
+          >
+            <FileText className="w-4 h-4" />
+            Add PYQ Paper
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab("book");
+              setResourceStatus(null);
+            }}
+            className={`flex-1 min-w-[120px] inline-flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer ${
+              activeTab === "book"
+                ? "bg-indigo-600 text-white shadow-sm"
+                : "text-slate-600 hover:bg-slate-100"
+            }`}
+          >
+            <BookOpen className="w-4 h-4" />
+            Add Study Material
+          </button>
+        </div>
 
-          {exams.length === 0 ? (
-            <p className="text-xs text-slate-500 py-4 text-center">
-              No exams in Supabase yet. Use the form below to publish your first live exam!
-            </p>
-          ) : (
-            <div className="space-y-3">
-              {exams.map((exam) => (
-                <div
-                  key={exam.id}
-                  className="p-4 rounded-xl border border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                >
-                  <div>
-                    <div className="flex items-center gap-2 text-xs mb-1">
-                      <span className="font-bold text-indigo-700 bg-indigo-100 px-2 py-0.5 rounded">
-                        {exam.board}
-                      </span>
-                      <span className="text-slate-500">{exam.category_no}</span>
-                      <span className="text-rose-600 font-semibold">Last: {exam.last_date}</span>
+        {/* TAB 1: EXAMS (Original Features Preserved) */}
+        {activeTab === "exams" && (
+          <>
+            <section className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+              <h2 className="text-base font-extrabold text-slate-800 mb-4 flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-indigo-600" />
+                Live Exams in Database ({exams.length})
+              </h2>
+
+              {exams.length === 0 ? (
+                <p className="text-xs text-slate-500 py-4 text-center">
+                  No exams in Supabase yet. Use the form below to publish your first live exam!
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {exams.map((exam) => (
+                    <div
+                      key={exam.id}
+                      className="p-4 rounded-xl border border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    >
+                      <div>
+                        <div className="flex items-center gap-2 text-xs mb-1">
+                          <span className="font-bold text-indigo-700 bg-indigo-100 px-2 py-0.5 rounded">
+                            {exam.board}
+                          </span>
+                          <span className="text-slate-500">{exam.category_no}</span>
+                          <span className="text-rose-600 font-semibold">
+                            Last: {exam.last_date}
+                          </span>
+                        </div>
+                        <p className="font-bold text-sm text-slate-900">{exam.title_en}</p>
+                        <p className="text-xs text-slate-600">{exam.title_ml}</p>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <select
+                          value={exam.current_stage}
+                          onChange={(e) =>
+                            handleQuickStageUpdate(exam.id, Number(e.target.value))
+                          }
+                          className="px-3 py-2 text-xs font-bold rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-indigo-500"
+                        >
+                          {STAGES.map((s) => (
+                            <option key={s.id} value={s.id}>
+                              {s.label}
+                            </option>
+                          ))}
+                        </select>
+
+                        <button
+                          onClick={() => handleDeleteExam(exam.id)}
+                          className="p-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer"
+                          title="Delete Exam"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
                     </div>
-                    <p className="font-bold text-sm text-slate-900">{exam.title_en}</p>
-                    <p className="text-xs text-slate-600">{exam.title_ml}</p>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            <section className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+              <h2 className="text-base font-extrabold text-slate-800 mb-4 flex items-center gap-2">
+                <PlusCircle className="w-5 h-5 text-indigo-600" />
+                Publish New Exam Notification
+              </h2>
+
+              {statusMsg && (
+                <div className="mb-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                  {statusMsg}
+                </div>
+              )}
+
+              <form onSubmit={handleAddExam} className="space-y-4 text-xs sm:text-sm">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">Board</label>
+                    <select
+                      value={board}
+                      onChange={(e) => setBoard(e.target.value)}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-50"
+                    >
+                      <option value="Kerala PSC">Kerala PSC</option>
+                      <option value="SSC">SSC</option>
+                      <option value="RRB Railway">RRB Railway</option>
+                      <option value="IBPS / Bank">IBPS / Bank</option>
+                      <option value="UPSC">UPSC</option>
+                    </select>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">Region</label>
                     <select
-                      value={exam.current_stage}
-                      onChange={(e) => handleQuickStageUpdate(exam.id, Number(e.target.value))}
-                      className="px-3 py-2 text-xs font-bold rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-indigo-500"
+                      value={stateRegion}
+                      onChange={(e) => setStateRegion(e.target.value)}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-50"
+                    >
+                      <option value="Kerala">Kerala</option>
+                      <option value="All India">All India</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">
+                      Category / Advt No
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={categoryNo}
+                      onChange={(e) => setCategoryNo(e.target.value)}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-50"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">
+                      Post Title (English) *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. Village Field Assistant (VFA)"
+                      value={titleEn}
+                      onChange={(e) => setTitleEn(e.target.value)}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-50"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">
+                      Post Title (Malayalam) *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="ഉദാ: വില്ലേജ് ഫീൽഡ് അസിസ്റ്റന്റ് (VFA)"
+                      value={titleMl}
+                      onChange={(e) => setTitleMl(e.target.value)}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-50"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 mb-1.5">
+                    Eligible Qualifications
+                  </label>
+                  <div className="flex flex-wrap gap-2">
+                    {["SSLC", "+2", "Degree", "PG"].map((q) => {
+                      const active = selectedQuals.includes(q);
+                      return (
+                        <button
+                          type="button"
+                          key={q}
+                          onClick={() => toggleQualification(q)}
+                          className={`px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer ${
+                            active
+                              ? "bg-indigo-600 text-white border-indigo-600"
+                              : "bg-slate-50 text-slate-600 border-slate-300"
+                          }`}
+                        >
+                          {q}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">Min Age</label>
+                    <input
+                      type="number"
+                      value={minAge}
+                      onChange={(e) => setMinAge(Number(e.target.value))}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-50"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">
+                      Max Age (Gen)
+                    </label>
+                    <input
+                      type="number"
+                      value={maxAgeGeneral}
+                      onChange={(e) => setMaxAgeGeneral(Number(e.target.value))}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-50"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">
+                      Cutoff Date
+                    </label>
+                    <input
+                      type="text"
+                      value={ageCutoffDate}
+                      onChange={(e) => setAgeCutoffDate(e.target.value)}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-50"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">Gender</label>
+                    <select
+                      value={gender}
+                      onChange={(e) => setGender(e.target.value)}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-50"
+                    >
+                      <option value="All">All</option>
+                      <option value="Female">Female Only</option>
+                      <option value="Male">Male Only</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">
+                      Salary Scale
+                    </label>
+                    <input
+                      type="text"
+                      value={salary}
+                      onChange={(e) => setSalary(e.target.value)}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-50"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">
+                      Vacancies
+                    </label>
+                    <input
+                      type="text"
+                      value={vacancies}
+                      onChange={(e) => setVacancies(e.target.value)}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-50"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">
+                      Last Date (YYYY-MM-DD)
+                    </label>
+                    <input
+                      type="date"
+                      required
+                      value={lastDate}
+                      onChange={(e) => setLastDate(e.target.value)}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-50"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">
+                      Current Stage
+                    </label>
+                    <select
+                      value={currentStage}
+                      onChange={(e) => setCurrentStage(Number(e.target.value))}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-50"
                     >
                       {STAGES.map((s) => (
                         <option key={s.id} value={s.id}>
@@ -335,295 +704,361 @@ export default function AdminDashboard() {
                         </option>
                       ))}
                     </select>
-
-                    <button
-                      onClick={() => handleDeleteExam(exam.id)}
-                      className="p-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer"
-                      title="Delete Exam"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">
+                      Stage Note (English)
+                    </label>
+                    <input
+                      type="text"
+                      value={stageNoteEn}
+                      onChange={(e) => setStageNoteEn(e.target.value)}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-50"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">
+                      Stage Note (Malayalam)
+                    </label>
+                    <input
+                      type="text"
+                      value={stageNoteMl}
+                      onChange={(e) => setStageNoteMl(e.target.value)}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-50"
+                    />
                   </div>
                 </div>
-              ))}
-            </div>
-          )}
-        </section>
 
-        <section className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
-          <h2 className="text-base font-extrabold text-slate-800 mb-4 flex items-center gap-2">
-            <PlusCircle className="w-5 h-5 text-indigo-600" />
-            Publish New Exam Notification
-          </h2>
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">
+                    Official Apply Portal URL
+                  </label>
+                  <input
+                    type="url"
+                    required
+                    value={applyUrl}
+                    onChange={(e) => setApplyUrl(e.target.value)}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-50"
+                  />
+                </div>
 
-          {statusMsg && (
-            <div className="mb-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-              {statusMsg}
-            </div>
-          )}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">
+                      Highlights English (One per line)
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={highlightsEnText}
+                      onChange={(e) => setHighlightsEnText(e.target.value)}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-50"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">
+                      Highlights Malayalam (One per line)
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={highlightsMlText}
+                      onChange={(e) => setHighlightsMlText(e.target.value)}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-50"
+                    />
+                  </div>
+                </div>
 
-          <form onSubmit={handleAddExam} className="space-y-4 text-xs sm:text-sm">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">Board</label>
-                <select
-                  value={board}
-                  onChange={(e) => setBoard(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-50"
+                <button
+                  type="submit"
+                  disabled={saving || !isSupabaseConfigured}
+                  className="w-full py-3 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-400 text-white font-extrabold text-sm shadow-md transition cursor-pointer"
                 >
-                  <option value="Kerala PSC">Kerala PSC</option>
-                  <option value="SSC">SSC</option>
-                  <option value="RRB Railway">RRB Railway</option>
-                  <option value="IBPS / Bank">IBPS / Bank</option>
-                  <option value="UPSC">UPSC</option>
-                </select>
-              </div>
+                  {saving ? "Publishing..." : "Publish Exam to Live Site"}
+                </button>
+              </form>
+            </section>
+          </>
+        )}
 
-              <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">Region</label>
-                <select
-                  value={stateRegion}
-                  onChange={(e) => setStateRegion(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-50"
-                >
-                  <option value="Kerala">Kerala</option>
-                  <option value="All India">All India</option>
-                </select>
-              </div>
+        {/* TAB 2: ADD PYQ PAPER */}
+        {activeTab === "pyq" && (
+          <section className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+            <h2 className="text-base font-extrabold text-slate-800 mb-4 flex items-center gap-2">
+              <FileText className="w-5 h-5 text-indigo-600" />
+              Add New PYQ Question Paper
+            </h2>
 
-              <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">
-                  Category / Advt No
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={categoryNo}
-                  onChange={(e) => setCategoryNo(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-50"
-                />
+            {resourceStatus && (
+              <div
+                className={`mb-4 p-3 rounded-xl text-xs font-bold flex items-center gap-2 border ${
+                  resourceStatus.type === "success"
+                    ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                    : "bg-rose-50 border-rose-200 text-rose-700"
+                }`}
+              >
+                {resourceStatus.type === "success" ? (
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                ) : (
+                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                )}
+                {resourceStatus.text}
               </div>
-            </div>
+            )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">
-                  Post Title (English) *
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Village Field Assistant (VFA)"
-                  value={titleEn}
-                  onChange={(e) => setTitleEn(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-50"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">
-                  Post Title (Malayalam) *
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="ഉദാ: വില്ലേജ് ഫീൽഡ് അസിസ്റ്റന്റ് (VFA)"
-                  value={titleMl}
-                  onChange={(e) => setTitleMl(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-50"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-slate-600 mb-1.5">
-                Eligible Qualifications
-              </label>
-              <div className="flex flex-wrap gap-2">
-                {["SSLC", "+2", "Degree", "PG"].map((q) => {
-                  const active = selectedQuals.includes(q);
-                  return (
-                    <button
-                      type="button"
-                      key={q}
-                      onClick={() => toggleQualification(q)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer ${
-                        active
-                          ? "bg-indigo-600 text-white border-indigo-600"
-                          : "bg-slate-50 text-slate-600 border-slate-300"
-                      }`}
-                    >
-                      {q}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">Min Age</label>
-                <input
-                  type="number"
-                  value={minAge}
-                  onChange={(e) => setMinAge(Number(e.target.value))}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-50"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">
-                  Max Age (Gen)
-                </label>
-                <input
-                  type="number"
-                  value={maxAgeGeneral}
-                  onChange={(e) => setMaxAgeGeneral(Number(e.target.value))}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-50"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">Cutoff Date</label>
-                <input
-                  type="text"
-                  value={ageCutoffDate}
-                  onChange={(e) => setAgeCutoffDate(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-50"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">Gender</label>
-                <select
-                  value={gender}
-                  onChange={(e) => setGender(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-50"
-                >
-                  <option value="All">All</option>
-                  <option value="Female">Female Only</option>
-                  <option value="Male">Male Only</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">Salary Scale</label>
-                <input
-                  type="text"
-                  value={salary}
-                  onChange={(e) => setSalary(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-50"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">Vacancies</label>
-                <input
-                  type="text"
-                  value={vacancies}
-                  onChange={(e) => setVacancies(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-50"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">
-                  Last Date (YYYY-MM-DD)
-                </label>
-                <input
-                  type="date"
-                  required
-                  value={lastDate}
-                  onChange={(e) => setLastDate(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-50"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">Current Stage</label>
-                <select
-                  value={currentStage}
-                  onChange={(e) => setCurrentStage(Number(e.target.value))}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-50"
-                >
-                  {STAGES.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">
-                  Stage Note (English)
-                </label>
-                <input
-                  type="text"
-                  value={stageNoteEn}
-                  onChange={(e) => setStageNoteEn(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-50"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">
-                  Stage Note (Malayalam)
-                </label>
-                <input
-                  type="text"
-                  value={stageNoteMl}
-                  onChange={(e) => setStageNoteMl(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-50"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-slate-600 mb-1">
-                Official Apply Portal URL
-              </label>
-              <input
-                type="url"
-                required
-                value={applyUrl}
-                onChange={(e) => setApplyUrl(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-50"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">
-                  Highlights English (One per line)
-                </label>
-                <textarea
-                  rows={3}
-                  value={highlightsEnText}
-                  onChange={(e) => setHighlightsEnText(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-50"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">
-                  Highlights Malayalam (One per line)
-                </label>
-                <textarea
-                  rows={3}
-                  value={highlightsMlText}
-                  onChange={(e) => setHighlightsMlText(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-50"
-                />
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={saving || !isSupabaseConfigured}
-              className="w-full py-3 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-400 text-white font-extrabold text-sm shadow-md transition cursor-pointer"
+            <form
+              onSubmit={(e) => handleAddResource(e, "pyq")}
+              className="space-y-4 text-xs sm:text-sm"
             >
-              {saving ? "Publishing..." : "Publish Exam to Live Site"}
-            </button>
-          </form>
-        </section>
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Title *</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g., Degree Level Prelims 2026"
+                  value={pyq.title}
+                  onChange={(e) => setPyq({ ...pyq, title: e.target.value })}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-50"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">
+                    Exam Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g., Kerala PSC LDC"
+                    value={pyq.exam_name}
+                    onChange={(e) => setPyq({ ...pyq, exam_name: e.target.value })}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-50"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">
+                    Category *
+                  </label>
+                  <select
+                    value={pyq.category}
+                    onChange={(e) => setPyq({ ...pyq, category: e.target.value })}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-50"
+                  >
+                    <option>Kerala PSC</option>
+                    <option>SSC</option>
+                    <option>Banking</option>
+                    <option>UPSC</option>
+                    <option>Railway</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Year *</label>
+                  <input
+                    type="number"
+                    required
+                    value={pyq.year}
+                    onChange={(e) => setPyq({ ...pyq, year: e.target.value })}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-50"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">
+                    Language *
+                  </label>
+                  <select
+                    value={pyq.language}
+                    onChange={(e) => setPyq({ ...pyq, language: e.target.value })}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-50"
+                  >
+                    <option>English</option>
+                    <option>Malayalam</option>
+                    <option>Bilingual</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">
+                  Question Paper PDF URL *
+                </label>
+                <input
+                  type="url"
+                  required
+                  placeholder="https://..."
+                  value={pyq.pdf_url}
+                  onChange={(e) => setPyq({ ...pyq, pdf_url: e.target.value })}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-50"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">
+                  Answer Key PDF URL (Optional)
+                </label>
+                <input
+                  type="url"
+                  placeholder="https://..."
+                  value={pyq.answer_key_url}
+                  onChange={(e) => setPyq({ ...pyq, answer_key_url: e.target.value })}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-50"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={resourceSaving}
+                className="w-full py-3 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-400 text-white font-extrabold text-sm shadow-md transition cursor-pointer"
+              >
+                {resourceSaving ? "Saving..." : "Save PYQ Paper"}
+              </button>
+            </form>
+          </section>
+        )}
+
+        {/* TAB 3: ADD STUDY MATERIAL */}
+        {activeTab === "book" && (
+          <section className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+            <h2 className="text-base font-extrabold text-slate-800 mb-4 flex items-center gap-2">
+              <BookOpen className="w-5 h-5 text-indigo-600" />
+              Add New Study Material / Book
+            </h2>
+
+            {resourceStatus && (
+              <div
+                className={`mb-4 p-3 rounded-xl text-xs font-bold flex items-center gap-2 border ${
+                  resourceStatus.type === "success"
+                    ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                    : "bg-rose-50 border-rose-200 text-rose-700"
+                }`}
+              >
+                {resourceStatus.type === "success" ? (
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                ) : (
+                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                )}
+                {resourceStatus.text}
+              </div>
+            )}
+
+            <form
+              onSubmit={(e) => handleAddResource(e, "book")}
+              className="space-y-4 text-xs sm:text-sm"
+            >
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Title *</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g., Indian Polity Quick Revision Notes"
+                  value={book.title}
+                  onChange={(e) => setBook({ ...book, title: e.target.value })}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-50"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">
+                    Subject *
+                  </label>
+                  <select
+                    value={book.subject}
+                    onChange={(e) => setBook({ ...book, subject: e.target.value })}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-50"
+                  >
+                    <option>GK</option>
+                    <option>Maths</option>
+                    <option>Reasoning</option>
+                    <option>English</option>
+                    <option>Science</option>
+                    <option>Malayalam</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">
+                    Category *
+                  </label>
+                  <select
+                    value={book.category}
+                    onChange={(e) => setBook({ ...book, category: e.target.value })}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-50"
+                  >
+                    <option>Kerala PSC</option>
+                    <option>SSC</option>
+                    <option>Banking</option>
+                    <option>UPSC</option>
+                    <option>General</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Type *</label>
+                  <select
+                    value={book.material_type}
+                    onChange={(e) => setBook({ ...book, material_type: e.target.value })}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-50"
+                  >
+                    <option>Notes</option>
+                    <option>Book</option>
+                    <option>Capsule</option>
+                    <option>Formula Sheet</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">
+                    Language *
+                  </label>
+                  <select
+                    value={book.language}
+                    onChange={(e) => setBook({ ...book, language: e.target.value })}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-50"
+                  >
+                    <option>English</option>
+                    <option>Malayalam</option>
+                    <option>Bilingual</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">
+                  Author / Source (Optional)
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g., SCERT, NCERT, ExamPulse"
+                  value={book.author_or_source}
+                  onChange={(e) => setBook({ ...book, author_or_source: e.target.value })}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-50"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">PDF URL *</label>
+                <input
+                  type="url"
+                  required
+                  placeholder="https://..."
+                  value={book.pdf_url}
+                  onChange={(e) => setBook({ ...book, pdf_url: e.target.value })}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-slate-50"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={resourceSaving}
+                className="w-full py-3 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-400 text-white font-extrabold text-sm shadow-md transition cursor-pointer"
+              >
+                {resourceSaving ? "Saving..." : "Save Study Material"}
+              </button>
+            </form>
+          </section>
+        )}
       </main>
     </div>
   );
