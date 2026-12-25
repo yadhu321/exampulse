@@ -8,7 +8,6 @@ import {
   Newspaper,
   FileText,
   BookOpen,
-  ShieldCheck,
   Menu,
   X,
   Home,
@@ -66,14 +65,6 @@ export default function Navbar() {
                 </Link>
               );
             })}
-
-            <Link
-              href="/admin"
-              className="ml-2 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 text-white text-sm font-bold hover:bg-slate-800 transition"
-            >
-              <ShieldCheck className="w-4 h-4" />
-              Admin
-            </Link>
           </nav>
 
           {/* Mobile Menu Toggle */}
@@ -114,15 +105,6 @@ export default function Navbar() {
               </Link>
             );
           })}
-
-          <Link
-            href="/admin"
-            onClick={() => setMobileOpen(false)}
-            className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-bold hover:bg-slate-800 transition mt-2"
-          >
-            <ShieldCheck className="w-4 h-4" />
-            Admin Panel
-          </Link>
         </div>
       )}
     </header>
