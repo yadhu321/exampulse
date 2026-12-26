@@ -18,6 +18,15 @@ interface QuizQuestion {
   category: string;
 }
 
+function shuffleArray<T>(items: T[]): T[] {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
 export default function DailyQuizPage() {
   const [questions, setQuestions] = useState<QuizQuestion[]>([]);
   const [loading, setLoading] = useState(true);
@@ -37,17 +46,19 @@ export default function DailyQuizPage() {
         .from("daily_quiz")
         .select("*")
         .eq("quiz_date", today)
-        .limit(5);
+        .limit(50);
 
       if (!error && data && data.length > 0) {
-        setQuestions(data);
+        setQuestions(shuffleArray(data as QuizQuestion[]).slice(0, 5));
       } else {
         const { data: latest } = await supabase
           .from("daily_quiz")
           .select("*")
           .order("quiz_date", { ascending: false })
-          .limit(5);
-        if (latest) setQuestions(latest);
+          .limit(50);
+        if (latest) {
+          setQuestions(shuffleArray(latest as QuizQuestion[]).slice(0, 5));
+        }
       }
       setLoading(false);
     }
@@ -86,8 +97,8 @@ export default function DailyQuizPage() {
   const handleShareWhatsApp = () => {
     const text = encodeURIComponent(
       `\u{1F525} I scored ${score}/${questions.length} on today's ExamPulse Daily Quiz!\n` +
-      `\u{1F3C6} Current Streak: ${streak} day(s)\n\n` +
-      `Can you beat my score? Play now:\nhttps://exampulse-five.vercel.app/quiz`
+        `\u{1F3C6} Current Streak: ${streak} day(s)\n\n` +
+        `Can you beat my score? Play now:\nhttps://exampulse-five.vercel.app/quiz`
     );
     window.open(`https://wa.me/?text=${text}`, "_blank");
   };
@@ -220,10 +231,10 @@ export default function DailyQuizPage() {
         )}
       </div>
       <p className="mt-8 text-center text-xs text-gray-500">
-  Questions are AI-generated for practice purposes and may occasionally contain errors. 
-  Please verify important facts with official sources. ExamPulse is not affiliated with 
-  Kerala PSC, SSC, or any government body.
-</p>
+        Questions are AI-generated for practice purposes and may occasionally contain errors.
+        Please verify important facts with official sources. ExamPulse is not affiliated with
+        Kerala PSC, SSC, or any government body.
+      </p>
     </div>
   );
 }
