@@ -2,6 +2,7 @@ import os
 import json
 import uuid
 import feedparser
+import requests
 from dotenv import load_dotenv
 from groq import Groq
 from supabase import create_client, Client
@@ -34,26 +35,27 @@ def get_active_groq_model():
 ACTIVE_MODEL = get_active_groq_model()
 print(f"Using Groq Model: {ACTIVE_MODEL}")
 
-import requests
-
 TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
 TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
 
 def send_telegram_alert(exam_data):
     if not TELEGRAM_BOT_TOKEN or not TELEGRAM_CHAT_ID:
         return
-    title_ml = exam_data.get("title_ml") or exam_data.get("title", "New Exam Notification")
-    category = exam_data.get("category", "Govt Exam")
-    last_date = exam_data.get("last_date", "Check Website")
-    qual = exam_data.get("qualification", "See Details")
+    title_ml = exam_data.get("title_ml") or exam_data.get("title_en", "New Exam Notification")
+    board = exam_data.get("board", "Govt Exam")
+    last_date = exam_data.get("last_date") or "Check notification"
+    quals = exam_data.get("qualifications") or []
+    qual_str = ", ".join(quals) if isinstance(quals, list) and quals else "See Details"
+    exam_id = exam_data.get("id", "")
+    link = f"https://exampulse-five.vercel.app/exam/{exam_id}" if exam_id else "https://exampulse-five.vercel.app"
 
     message = (
         f"📢 <b>{title_ml}</b>\n\n"
-        f"🏛 <b>Category:</b> {category}\n"
-        f"🎓 <b>Qualification:</b> {qual}\n"
+        f"🏛 <b>Board:</b> {board}\n"
+        f"🎓 <b>Qualification:</b> {qual_str}\n"
         f"⏳ <b>Last Date:</b> {last_date}\n\n"
         f"👉 <b>Full Details & Apply Link:</b>\n"
-        f"https://exampulse-five.vercel.app"
+        f"{link}"
     )
     url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
     try:
@@ -67,17 +69,11 @@ def send_telegram_alert(exam_data):
         print(f"Telegram post failed: {e}")
 
 # Reliable public job/exam RSS feeds
-
 RSS_FEEDS = [
-    # All-India General Feeds
     {"url": "https://www.freejobalert.com/feed/", "default_region": "All India"},
     {"url": "https://www.indgovtjobs.in/feeds/posts/default?alt=rss", "default_region": "All India"},
-
-    # Kerala PSC & Kerala Govt Specific
     {"url": "https://www.freejobalert.com/kerala-government-jobs/feed/", "default_region": "Kerala"},
     {"url": "https://www.keralapsc.gov.in/rss.xml", "default_region": "Kerala"},
-
-    # SSC, Bank (IBPS/SBI/RBI), Railway (RRB), UPSC Dedicated Feeds
     {"url": "https://www.freejobalert.com/ssc-jobs/feed/", "default_region": "All India"},
     {"url": "https://www.freejobalert.com/bank-jobs/feed/", "default_region": "All India"},
     {"url": "https://www.freejobalert.com/railway-jobs/feed/", "default_region": "All India"},
@@ -86,7 +82,8 @@ RSS_FEEDS = [
 
 SYSTEM_PROMPT = """
 You are an expert Indian & Kerala Government Exam data extractor for the ExamPulse portal.
-Extract structured exam notification details from the given title and summary.
+Extract structured exam notification details strictly from the given title and summary.
+DO NOT guess or estimate dates or age limits. If a value is not explicitly mentioned, return null.
 Return ONLY valid JSON matching this exact schema (no markdown, no explanation):
 {
   "is_valid_exam": true,
@@ -96,17 +93,25 @@ Return ONLY valid JSON matching this exact schema (no markdown, no explanation):
   "title_ml": "Natural Malayalam translation of Post Title",
   "category_no": "Category or Advt No if mentioned, else 'Latest Notification'",
   "qualifications": ["SSLC", "+2", "Degree", "PG"],
-  "min_age": 18,
-  "max_age": 36,
+  "min_age": null,
+  "max_age_general": null,
+  "age_cutoff_date": null,
   "salary": "Salary scale if mentioned, else 'As per Govt Norms'",
-  "vacancies": "Number of posts or 'Various'",
-  "last_date": "YYYY-MM-DD (estimate 30 days ahead if exact date not in snippet)",
-  "stage": "2. Apply Open",
+  "vacancies": "Number of posts or 'Check notification'",
+  "last_date": "YYYY-MM-DD strictly if explicitly mentioned, else null",
+  "current_stage": 2,
   "stage_note_en": "Online Application Open",
   "stage_note_ml": "ഓൺലൈൻ അപേക്ഷകൾ സ്വീകരിക്കുന്നു",
   "highlights_en": ["Key highlight 1", "Key highlight 2"],
   "highlights_ml": ["പ്രധാന വിവരം 1", "പ്രധാന വിവരം 2"]
 }
+Stage mapping for "current_stage" (integer 1-6):
+1 = Notification Released
+2 = Apply Open
+3 = Confirmation Open
+4 = Hall Ticket
+5 = Exam Date
+6 = Rank List
 If the entry is NOT a job/exam recruitment notification (e.g., general news or answer key blog spam), set "is_valid_exam": false.
 """
 
@@ -134,12 +139,18 @@ def parse_with_groq(title: str, summary: str, link: str):
         print(f"Groq parsing error for '{title}': {e}")
         return None
 
+def safe_int(value):
+    try:
+        return int(value) if value is not None else None
+    except (ValueError, TypeError):
+        return None
+
 def sync_exams():
     inserted_count = 0
     for feed_info in RSS_FEEDS:
         print(f"Fetching feed: {feed_info['url']}...")
         feed = feedparser.parse(feed_info["url"])
-        
+
         for entry in feed.entries[:5]:
             title = entry.get("title", "")
             summary = entry.get("summary", "")
@@ -155,6 +166,10 @@ def sync_exams():
             if not parsed:
                 continue
 
+            min_age = safe_int(parsed.get("min_age"))
+            max_age_general = safe_int(parsed.get("max_age_general"))
+            current_stage = safe_int(parsed.get("current_stage")) or 2
+
             record = {
                 "id": exam_id,
                 "board": parsed.get("board", "Govt Board"),
@@ -162,19 +177,21 @@ def sync_exams():
                 "state": parsed.get("region", feed_info["default_region"]),
                 "title_en": parsed.get("title_en", title),
                 "title_ml": parsed.get("title_ml", title),
-                "category_no": parsed.get("category_no", "N/A"),
-                "qualifications": parsed.get("qualifications", ["Degree"]),
-                "min_age": int(parsed.get("min_age") or 18),
-                "max_age": int(parsed.get("max_age") or 36),
-                "cutoff_date": "2026-01-01",
-                "age_cutoff_date": "2026-01-01",
+                "category_no": parsed.get("category_no", "Latest Notification"),
+                "qualifications": parsed.get("qualifications", []),
+                "min_age": min_age,
+                "max_age": max_age_general,
+                "max_age_general": max_age_general,
+                "cutoff_date": parsed.get("age_cutoff_date"),
+                "age_cutoff_date": parsed.get("age_cutoff_date"),
                 "salary": parsed.get("salary", "As per norms"),
-                "vacancies": str(parsed.get("vacancies", "Various")),
-                "last_date": parsed.get("last_date", "2027-01-31"),
+                "vacancies": str(parsed.get("vacancies", "Check notification")),
+                "last_date": parsed.get("last_date"),
                 "gender": "All",
-                "stage": parsed.get("stage", "2. Apply Open"),
-                "stage_note_en": parsed.get("stage_note_en", "Application Open"),
-                "stage_note_ml": parsed.get("stage_note_ml", "അപേക്ഷകൾ സ്വീകരിക്കുന്നു"),
+                "current_stage": current_stage,
+                "stage": f"{current_stage}. Apply Open" if current_stage == 2 else f"Stage {current_stage}",
+                "stage_note_en": parsed.get("stage_note_en", "Check notification"),
+                "stage_note_ml": parsed.get("stage_note_ml", "വിജ്ഞാപനം പരിശോധിക്കുക"),
                 "official_url": link,
                 "apply_url": link,
                 "highlights_en": parsed.get("highlights_en", []),
