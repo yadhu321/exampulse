@@ -23,6 +23,8 @@ import {
   FileText,
   Check,
   BellRing,
+  Newspaper,
+  BookOpen,
 } from "lucide-react";
 import { SITE_CONFIG } from "../config/site";
 import { supabase } from "../lib/supabase";
@@ -43,14 +45,14 @@ interface ExamItem {
   titleMl: string;
   board: string;
   state: string;
-  minAge: number;
-  maxAgeGeneral: number;
-  ageCutoffDate: string;
+  minAge: number | null;
+  maxAgeGeneral: number | null;
+  ageCutoffDate: string | null;
   qualifications: string[];
   gender: "All" | "Male" | "Female";
   salary: string;
   vacancies: string;
-  lastDate: string;
+  lastDate: string | null;
   currentStage: number;
   stageNoteEn: string;
   stageNoteMl: string;
@@ -201,8 +203,10 @@ function calculateExactAge(dobString: string) {
   return { years, months };
 }
 
-function getDaysRemaining(dateString: string) {
+function getDaysRemaining(dateString: string | null) {
+  if (!dateString) return null;
   const target = new Date(dateString);
+  if (Number.isNaN(target.getTime())) return null;
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   target.setHours(0, 0, 0, 0);
@@ -252,23 +256,23 @@ export default function Home() {
       if (!error && data && data.length > 0) {
         const mapped: ExamItem[] = data.map((row) => ({
           id: row.id,
-          categoryNo: row.category_no,
+          categoryNo: row.category_no || "Latest Notification",
           titleEn: row.title_en,
-          titleMl: row.title_ml,
-          board: row.board,
-          state: row.state,
-          minAge: row.min_age,
-          maxAgeGeneral: row.max_age_general,
-          ageCutoffDate: row.age_cutoff_date,
+          titleMl: row.title_ml || row.title_en,
+          board: row.board || "Govt Board",
+          state: row.state || row.region || "Kerala",
+          minAge: row.min_age ?? null,
+          maxAgeGeneral: row.max_age_general ?? row.max_age ?? null,
+          ageCutoffDate: row.age_cutoff_date ?? row.cutoff_date ?? null,
           qualifications: row.qualifications || [],
           gender: row.gender || "All",
-          salary: row.salary,
-          vacancies: row.vacancies,
-          lastDate: row.last_date,
-          currentStage: row.current_stage,
-          stageNoteEn: row.stage_note_en,
-          stageNoteMl: row.stage_note_ml,
-          applyUrl: row.apply_url,
+          salary: row.salary || "As per Govt Norms",
+          vacancies: row.vacancies || "Check notification",
+          lastDate: row.last_date ?? null,
+          currentStage: Number(row.current_stage) || 2,
+          stageNoteEn: row.stage_note_en || "Check notification",
+          stageNoteMl: row.stage_note_ml || "വിജ്ഞാപനം പരിശോധിക്കുക",
+          applyUrl: row.apply_url || row.official_url || "#",
           highlightsEn: row.highlights_en || [],
           highlightsMl: row.highlights_ml || [],
         }));
@@ -281,7 +285,13 @@ export default function Home() {
 
   useEffect(() => {
     if (!mounted) return;
-    if (dob || qualification !== "All" || category !== "General" || gender !== "All" || region !== "All") {
+    if (
+      dob ||
+      qualification !== "All" ||
+      category !== "General" ||
+      gender !== "All" ||
+      region !== "All"
+    ) {
       localStorage.setItem(
         "exam_user_profile",
         JSON.stringify({ dob, qualification, category, gender, region })
@@ -311,12 +321,21 @@ export default function Home() {
   const eligibleExams = useMemo(() => {
     return examsList.filter((exam) => {
       if (exactAge !== null) {
-        const allowedMaxAge = exam.maxAgeGeneral + ageRelaxation;
-        if (exactAge.years < exam.minAge || exactAge.years > allowedMaxAge) {
+        if (exam.minAge !== null && exactAge.years < exam.minAge) {
           return false;
         }
+        if (exam.maxAgeGeneral !== null) {
+          const allowedMaxAge = exam.maxAgeGeneral + ageRelaxation;
+          if (exactAge.years > allowedMaxAge) {
+            return false;
+          }
+        }
       }
-      if (qualification !== "All" && !exam.qualifications.includes(qualification)) {
+      if (
+        qualification !== "All" &&
+        exam.qualifications.length > 0 &&
+        !exam.qualifications.includes(qualification)
+      ) {
         return false;
       }
       if (gender !== "All" && exam.gender !== "All" && exam.gender !== gender) {
@@ -331,10 +350,12 @@ export default function Home() {
 
   const handleWhatsAppShare = (exam: ExamItem) => {
     const title = lang === "ml" ? exam.titleMl : exam.titleEn;
+    const shareUrl = `https://exampulse-five.vercel.app/exam/${exam.id}`;
+    const lastDateText = exam.lastDate || (lang === "ml" ? "വിജ്ഞാപനം പരിശോധിക്കുക" : "Check notification");
     const message =
       lang === "ml"
-        ? `📢 *${title}* (${exam.board})\n✅ യോഗ്യത: ${exam.qualifications.join(", ")}\n📅 അവസാന തീയതി: ${exam.lastDate}\n💰 ശമ്പളം: ${exam.salary}\n\nനിങ്ങൾക്ക് ഈ പരീക്ഷയ്ക്ക് യോഗ്യതയുണ്ടോ എന്ന് 5 സെക്കൻഡിൽ പരിശോധിക്കാം 👇\nhttps://${SITE_CONFIG.domain}`
-        : `📢 *${title}* (${exam.board})\n✅ Qualification: ${exam.qualifications.join(", ")}\n📅 Last Date: ${exam.lastDate}\n💰 Salary: ${exam.salary}\n\nCheck your exact eligibility in 5 seconds 👇\nhttps://${SITE_CONFIG.domain}`;
+        ? `📢 *${title}* (${exam.board})\n✅ യോഗ്യത: ${exam.qualifications.join(", ") || "See details"}\n📅 അവസാന തീയതി: ${lastDateText}\n💰 ശമ്പളം: ${exam.salary}\n\nവിശദാംശങ്ങളും അപേക്ഷാ ലിങ്കും:\n${shareUrl}`
+        : `📢 *${title}* (${exam.board})\n✅ Qualification: ${exam.qualifications.join(", ") || "See details"}\n📅 Last Date: ${lastDateText}\n💰 Salary: ${exam.salary}\n\nCheck details & apply link:\n${shareUrl}`;
 
     const url = `https://wa.me/?text=${encodeURIComponent(message)}`;
     window.open(url, "_blank");
@@ -344,28 +365,6 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 font-sans">
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
-        <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <SidebarDrawer lang={lang} setLang={setLang} />
-            <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-extrabold text-lg shadow-sm">
-              {SITE_CONFIG.nameEn.slice(0, 2).toUpperCase()}
-            </div>
-            <div>
-              <h1 className="font-extrabold text-lg leading-none text-slate-900">
-                {lang === "ml" ? SITE_CONFIG.nameMl : SITE_CONFIG.nameEn}{" "}
-                <span className="text-indigo-600 text-sm font-bold">
-                  {lang === "en" && SITE_CONFIG.nameSubEn}
-                </span>
-              </h1>
-              <p className="text-xs text-slate-500 mt-0.5">
-                {lang === "ml" ? SITE_CONFIG.taglineMl : SITE_CONFIG.taglineEn}
-              </p>
-            </div>
-          </div>
-        </div>
-      </header>
-
       {confirmationExams.length > 0 && (
         <div className="bg-amber-50 border-b border-amber-200 px-4 py-2.5">
           <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2">
@@ -376,8 +375,8 @@ export default function Home() {
               </span>
               <span className="font-bold">
                 {lang === "ml"
-                  ? `${confirmationExams[0].titleMl} (${confirmationExams[0].categoryNo}) — അവസാന തീയതി: ${confirmationExams[0].lastDate}`
-                  : `${confirmationExams[0].titleEn} (${confirmationExams[0].categoryNo}) — Submit before ${confirmationExams[0].lastDate}`}
+                  ? `${confirmationExams[0].titleMl} (${confirmationExams[0].categoryNo}) — അവസാന തീയതി: ${confirmationExams[0].lastDate || "വിജ്ഞാപനം പരിശോധിക്കുക"}`
+                  : `${confirmationExams[0].titleEn} (${confirmationExams[0].categoryNo}) — Submit before ${confirmationExams[0].lastDate || "Check notification"}`}
               </span>
             </div>
             <button
@@ -390,22 +389,33 @@ export default function Home() {
         </div>
       )}
 
-      <section className="bg-gradient-to-b from-indigo-900 via-indigo-800 to-slate-900 text-white pt-8 pb-12 px-4">
+      <section className="bg-gradient-to-b from-indigo-900 via-indigo-800 to-slate-900 text-white pt-6 pb-12 px-4">
         <div className="max-w-5xl mx-auto">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <span className="inline-flex items-center gap-1.5 bg-white/10 px-3 py-1 rounded-full text-xs font-medium text-amber-300">
-              <Sparkles className="w-3.5 h-3.5" />
-              {lang === "ml"
-                ? "ലോഗിൻ ചെയ്യാതെ തന്നെ നിങ്ങളുടെ യോഗ്യത പരിശോധിക്കാം"
-                : "No Login Needed • Auto-Saves on Your Device"}
-            </span>
-
-            {mounted && isSaved && (
-              <span className="inline-flex items-center gap-1 text-xs text-emerald-300 font-medium">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                {lang === "ml" ? "വിവരങ്ങൾ സേവ് ചെയ്തിട്ടുണ്ട്" : "Profile Auto-Saved"}
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div className="flex items-center gap-2.5">
+              <SidebarDrawer lang={lang} setLang={setLang} />
+              <span className="inline-flex items-center gap-1.5 bg-white/10 px-3 py-1 rounded-full text-xs font-medium text-amber-300">
+                <Sparkles className="w-3.5 h-3.5" />
+                {lang === "ml"
+                  ? "ലോഗിൻ ചെയ്യാതെ തന്നെ നിങ്ങളുടെ യോഗ്യത പരിശോധിക്കാം"
+                  : "No Login Needed • Auto-Saves on Your Device"}
               </span>
-            )}
+            </div>
+
+            <div className="flex items-center gap-3">
+              {mounted && isSaved && (
+                <span className="inline-flex items-center gap-1 text-xs text-emerald-300 font-medium">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  {lang === "ml" ? "വിവരങ്ങൾ സേവ് ചെയ്തിട്ടുണ്ട്" : "Profile Auto-Saved"}
+                </span>
+              )}
+              <button
+                onClick={() => setLang(lang === "en" ? "ml" : "en")}
+                className="px-3 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-bold text-white transition cursor-pointer"
+              >
+                {lang === "en" ? "മലയാളം" : "English"}
+              </button>
+            </div>
           </div>
 
           <h2 className="text-2xl sm:text-3xl font-extrabold mb-2 leading-snug">
@@ -472,7 +482,7 @@ export default function Home() {
                   className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-slate-50"
                 >
                   <option value="General">General (No Relaxation)</option>
-                  <option value="OBC">OBC / EWS (+3 Years Age Limit)</option>
+                  <option value="OBC">OBC (+3 Years Age Limit)</option>
                   <option value="SC/ST">SC / ST (+5 Years Age Limit)</option>
                 </select>
               </div>
@@ -531,6 +541,77 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Quick-Access Feature Cards */}
+      <section className="max-w-5xl mx-auto px-4 pt-8 pb-2">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <Link
+            href="/gk"
+            className="group bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md hover:border-indigo-300 transition flex flex-col justify-between"
+          >
+            <div>
+              <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-3">
+                <Newspaper className="w-5 h-5" />
+              </div>
+              <h3 className="text-base font-extrabold text-slate-900 mb-1">
+                {lang === "ml" ? "ദൈനംദിന കറന്റ് അഫയേഴ്സ്" : "Daily Current Affairs"}
+              </h3>
+              <p className="text-xs text-slate-600">
+                {lang === "ml"
+                  ? "പരീക്ഷാ പ്രധാനമായ വാർത്തകളും GK കുറിപ്പുകളും."
+                  : "Exam-focused headlines and GK capsules updated regularly."}
+              </p>
+            </div>
+            <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-indigo-600 group-hover:translate-x-1 transition">
+              {lang === "ml" ? "വായിക്കുക" : "Read Today's GK"} <ArrowRight className="w-3.5 h-3.5" />
+            </span>
+          </Link>
+
+          <Link
+            href="/pyq"
+            className="group bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md hover:border-indigo-300 transition flex flex-col justify-between"
+          >
+            <div>
+              <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-3">
+                <FileText className="w-5 h-5" />
+              </div>
+              <h3 className="text-base font-extrabold text-slate-900 mb-1">
+                {lang === "ml" ? "മുൻവർഷ ചോദ്യപേപ്പറുകൾ" : "Previous Year Papers"}
+              </h3>
+              <p className="text-xs text-slate-600">
+                {lang === "ml"
+                  ? "Kerala PSC, UPSC ചോദ്യപേപ്പറുകളും ആൻസർ കീയും."
+                  : "Downloadable PYQ PDFs and answer keys."}
+              </p>
+            </div>
+            <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-indigo-600 group-hover:translate-x-1 transition">
+              {lang === "ml" ? "PYQ കാണുക" : "Browse PYQs"} <ArrowRight className="w-3.5 h-3.5" />
+            </span>
+          </Link>
+
+          <Link
+            href="/books"
+            className="group bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md hover:border-indigo-300 transition flex flex-col justify-between"
+          >
+            <div>
+              <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mb-3">
+                <BookOpen className="w-5 h-5" />
+              </div>
+              <h3 className="text-base font-extrabold text-slate-900 mb-1">
+                {lang === "ml" ? "പഠനസഹായികളും നോട്ട്സും" : "Books & Study Materials"}
+              </h3>
+              <p className="text-xs text-slate-600">
+                {lang === "ml"
+                  ? "വിഷയാടിസ്ഥാനത്തിലുള്ള നോട്ട്സും SCERT/NCERT പുസ്തകങ്ങളും."
+                  : "Subject-wise short notes, formula sheets & resources."}
+              </p>
+            </div>
+            <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-indigo-600 group-hover:translate-x-1 transition">
+              {lang === "ml" ? "ലൈബ്രറി കാണുക" : "Explore Library"} <ArrowRight className="w-3.5 h-3.5" />
+            </span>
+          </Link>
+        </div>
+      </section>
+
       <main className="max-w-5xl mx-auto px-4 py-8">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
           <h3 className="text-lg sm:text-xl font-extrabold text-slate-800 flex items-center gap-2">
@@ -557,13 +638,16 @@ export default function Home() {
               onClick={handleReset}
               className="text-sm text-indigo-600 font-bold underline cursor-pointer"
             >
-              {lang === "ml" ? "എല്ലാ പരീക്ഷകളും കാണാൻ Reset ക്ലിക്ക് ചെയ്യുക" : "Reset filters to view all"}
+              {lang === "ml"
+                ? "എല്ലാ പരീക്ഷകളും കാണാൻ Reset ക്ലിക്ക് ചെയ്യുക"
+                : "Reset filters to view all"}
             </button>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {eligibleExams.map((exam) => {
-              const effectiveMaxAge = exam.maxAgeGeneral + ageRelaxation;
+              const effectiveMaxAge =
+                exam.maxAgeGeneral !== null ? exam.maxAgeGeneral + ageRelaxation : null;
               const daysLeft = mounted ? getDaysRemaining(exam.lastDate) : null;
               const isUrgent = daysLeft !== null && daysLeft >= 0 && daysLeft <= 7;
               const isConfirmation = exam.currentStage === 3;
@@ -588,8 +672,8 @@ export default function Home() {
                         </span>
                       </div>
 
-                      {daysLeft !== null &&
-                        (daysLeft >= 0 ? (
+                      {daysLeft !== null ? (
+                        daysLeft >= 0 ? (
                           <span
                             className={`inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-lg ${
                               isUrgent
@@ -610,7 +694,12 @@ export default function Home() {
                           <span className="text-xs font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg">
                             {lang === "ml" ? "അപേക്ഷ അവസാനിച്ചു" : "Closed"}
                           </span>
-                        ))}
+                        )
+                      ) : (
+                        <span className="text-xs font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg">
+                          {lang === "ml" ? "വിജ്ഞാപനം നോക്കുക" : "Check Notification"}
+                        </span>
+                      )}
                     </div>
 
                     <h4 className="text-base sm:text-lg font-extrabold text-slate-900 mb-3 leading-snug">
@@ -667,7 +756,11 @@ export default function Home() {
                           {lang === "ml" ? "പ്രായപരിധി" : "Allowed Age"}
                         </span>
                         <span className="font-bold text-slate-800">
-                          {exam.minAge} - {effectiveMaxAge} {lang === "ml" ? "വയസ്സ്" : "Yrs"}
+                          {exam.minAge !== null && effectiveMaxAge !== null
+                            ? `${exam.minAge} - ${effectiveMaxAge} ${lang === "ml" ? "വയസ്സ്" : "Yrs"}`
+                            : lang === "ml"
+                            ? "വിജ്ഞാപനം നോക്കുക"
+                            : "Check notification"}
                         </span>
                       </div>
                       <div className="bg-slate-50 px-3 py-2 rounded-lg">
@@ -740,7 +833,8 @@ export default function Home() {
                     {lang === "ml" ? "അവസാന തീയതി" : "Last Date"}
                   </span>
                   <span className="font-extrabold text-rose-600 text-sm">
-                    {selectedExam.lastDate}
+                    {selectedExam.lastDate ||
+                      (lang === "ml" ? "വിജ്ഞാപനം നോക്കുക" : "Check notification")}
                   </span>
                 </div>
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
@@ -756,15 +850,23 @@ export default function Home() {
                   <span className="text-slate-400 block mb-0.5">
                     {lang === "ml" ? "പ്രായം കണക്കാക്കുന്ന തീയതി" : "Age Cutoff Date"}
                   </span>
-                  <span className="font-bold text-slate-800">{selectedExam.ageCutoffDate}</span>
+                  <span className="font-bold text-slate-800">
+                    {selectedExam.ageCutoffDate ||
+                      (lang === "ml" ? "വിജ്ഞാപനം നോക്കുക" : "Check notification")}
+                  </span>
                 </div>
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
                   <span className="text-slate-400 block mb-0.5">
                     {lang === "ml" ? "നിങ്ങളുടെ പ്രായപരിധി" : "Your Max Age Limit"}
                   </span>
                   <span className="font-bold text-indigo-700">
-                    {selectedExam.minAge} - {selectedExam.maxAgeGeneral + ageRelaxation}{" "}
-                    {lang === "ml" ? "വയസ്സ്" : "Yrs"}
+                    {selectedExam.minAge !== null && selectedExam.maxAgeGeneral !== null
+                      ? `${selectedExam.minAge} - ${selectedExam.maxAgeGeneral + ageRelaxation} ${
+                          lang === "ml" ? "വയസ്സ്" : "Yrs"
+                        }`
+                      : lang === "ml"
+                      ? "വിജ്ഞാപനം നോക്കുക"
+                      : "Check notification"}
                   </span>
                 </div>
               </div>
