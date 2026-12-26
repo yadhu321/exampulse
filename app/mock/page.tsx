@@ -25,6 +25,15 @@ const NEGATIVE_MARKS: Record<string, number> = {
   Banking: 0.25,
 };
 
+function shuffleArray<T>(items: T[]): T[] {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
 export default function MockExamPage() {
   const [selectedExam, setSelectedExam] = useState<string | null>(null);
   const [questions, setQuestions] = useState<MockQuestion[]>([]);
@@ -43,14 +52,18 @@ export default function MockExamPage() {
     setSubmitted(false);
     setTimeLeft(600);
 
+    // Fetch a larger pool, then shuffle & take 10 random questions
     const { data, error } = await supabase
       .from("mock_questions")
       .select("*")
       .eq("exam_type", examType)
-      .limit(10);
+      .limit(100);
 
     if (!error && data) {
-      setQuestions(data as MockQuestion[]);
+      const randomized = shuffleArray(data as MockQuestion[]).slice(0, 10);
+      setQuestions(randomized);
+    } else {
+      setQuestions([]);
     }
     setLoading(false);
   }
@@ -105,7 +118,7 @@ export default function MockExamPage() {
           </Link>
         </div>
         <p className="text-sm text-gray-400">
-          10 Questions • 10 Minutes • Real Negative Marking
+          10 Random Questions • 10 Minutes • Real Negative Marking
         </p>
 
         <div className="mt-6 grid gap-4">
@@ -195,8 +208,8 @@ export default function MockExamPage() {
                 key={q.id}
                 className="rounded-lg border border-gray-700 bg-gray-900 p-4"
               >
-               <p className="font-medium text-white">
-                {idx + 1}. {q.question}
+                <p className="font-medium text-white">
+                  {idx + 1}. {q.question}
                 </p>
                 <p className="mt-2 text-sm text-green-400">
                   Correct: {q.options[q.correct_index]}
@@ -242,7 +255,7 @@ export default function MockExamPage() {
       </div>
 
       <div className="mt-6 rounded-xl border border-gray-700 bg-gray-900 p-6">
-       <p className="text-lg font-medium text-white">{q.question}</p>
+        <p className="text-lg font-medium text-white">{q.question}</p>
         <div className="mt-5 space-y-3">
           {q.options.map((opt, i) => {
             const selected = answers[currentIdx] === i;
